@@ -131,6 +131,17 @@ main{max-width:960px;margin:0 auto;padding:1.6rem 1rem 4rem}
 .row{background:#fff;border:1px solid var(--gris);border-radius:var(--r);padding:.7rem .9rem;margin-bottom:.5rem;display:flex;gap:.9rem;align-items:center;box-shadow:0 1px 2px rgba(10,35,66,.04);transition:border-color .15s,box-shadow .15s}
 .row:hover{border-color:#cfd5dd;box-shadow:var(--sh)}
 .row.past{opacity:.6}
+.ck{display:flex;align-items:center;justify-content:center;flex:none;min-width:36px;min-height:44px;cursor:pointer;margin:-.2rem 0 -.2rem -.3rem}
+.ck input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--bleu);cursor:pointer}
+.row.sel{background:#fffbea;border-color:var(--or)}
+.row.dupkeep{border-left:4px solid #067647}
+.row.dupdel{border-left:4px solid var(--ko)}
+.row .dtag{display:inline-block;font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:99px;margin-bottom:.2rem}
+.row .dtag.k{background:#e3f6ec;color:#067647}.row .dtag.d{background:#fdeceb;color:var(--ko)}
+.bulk{position:sticky;top:0;z-index:5;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--gris);border-radius:var(--r);padding:.5rem .8rem;margin-bottom:.8rem;box-shadow:0 1px 2px rgba(10,35,66,.06)}
+.bulk .ck{margin:0}.bulk .bn{font-weight:700;color:var(--bleu);flex:1;min-width:120px}
+.bulk .btn{min-height:40px;padding:.45rem .9rem}
+body.ro #main .bulk,body.ro #main .ck{display:none}
 .row .m{flex:1;min-width:0}
 .row strong{display:block;color:var(--bleu);overflow-wrap:anywhere}
 .row small{color:var(--mut);overflow-wrap:anywhere;display:block}
@@ -1006,13 +1017,22 @@ async function viewList(col) {
   }
   $('#main').innerHTML = head(S.tab, S.desc) + pdfCard + `<div class="bar"><div class="srch">${ic('search')}<input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher"></div>
     ${col === 'events' ? `<select id="mo" aria-label="Mois"><option value="">Tous les mois</option>${months.map(k => `<option value="${esc(k)}">${esc(S.glabel(k))}</option>`).join('')}</select><select id="ty" aria-label="Catégorie"><option value="">Toutes catégories</option>${CATOPT.map(([a, b]) => `<option value="${a}">${b}</option>`).join('')}</select>` : ''}
-    ${XL ? `<button class="btn b-bl" id="xl">${ic('dl')}Importer un fichier Excel</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>` : ''}<button class="btn b-or" id="add">${ic('plus')}${S.add}</button></div><div id="list"></div>`;
+    ${XL ? `<button class="btn b-bl" id="xl">${ic('dl')}Importer un fichier Excel</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>` : ''}<button class="btn b-or" id="add">${ic('plus')}${S.add}</button></div>
+    <div class="bulk" id="bulk"><label class="ck" title="Tout sélectionner / désélectionner (parmi les lignes affichées)"><input type="checkbox" id="selall" aria-label="Tout sélectionner"></label><span class="bn" id="seln">Aucune sélection</span>
+      ${col === 'events' ? `<button class="btn b-ln keep" id="dupfind" title="Coche automatiquement les doublons probables (même jour, même lieu, titres proches) et n'affiche qu'eux">${ic('search', 16)}Repérer les doublons</button><button class="btn b-ln keep" id="dupoff" hidden>Tout réafficher</button>` : ''}
+      <button class="btn b-ko" id="seldel" disabled>${ic('trash', 16)}Supprimer la sélection</button></div><div id="list"></div>`;
+  const sel = new Set(), DUP = { on: false, ids: new Set(), del: new Set() }; let shown = [];
+  const updBulk = () => { const n = sel.size, all = $('#selall'), b = $('#seldel'); if (!all) return;
+    $('#seln').textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Aucune sélection';
+    b.disabled = !n; b.lastChild.textContent = n ? `Supprimer la sélection (${n})` : 'Supprimer la sélection';
+    const v = shown.filter(x => sel.has(x._id)).length; all.checked = !!shown.length && v === shown.length; all.indeterminate = v > 0 && v < shown.length; };
   const draw = () => { const q = $('#q').value.toLowerCase(), mo = $('#mo')?.value, ty = $('#ty')?.value;
-    const l = cache[col].filter(x => (!q || JSON.stringify(x).toLowerCase().includes(q)) && (!mo || S.group(x) === mo) && (!ty || x.type === ty));
-    if (!l.length) return $('#list').innerHTML = empty('Aucun résultat. Utilise le bouton « Ajouter » pour en créer un.');
+    const l = cache[col].filter(x => (!q || JSON.stringify(x).toLowerCase().includes(q)) && (!mo || S.group(x) === mo) && (!ty || x.type === ty) && (!DUP.on || DUP.ids.has(x._id)));
+    shown = l; updBulk();
+    if (!l.length) return $('#list').innerHTML = empty(DUP.on ? 'Aucun doublon trouvé avec ces filtres.' : 'Aucun résultat. Utilise le bouton « Ajouter » pour en créer un.');
     const g = {}; l.forEach(x => (g[S.group(x)] ||= []).push(x));
     const keys = S.gorder ? S.gorder.filter(k => g[k]).concat(Object.keys(g).filter(k => !S.gorder.includes(k))) : Object.keys(g);
-    $('#list').innerHTML = keys.map(k => `<div class="gh">${esc(S.glabel(k))} <span>(${g[k].length})</span></div>` + g[k].map(x => `<div class="row ${x.date && x.date < today ? 'past' : ''}">${S.left(x)}<div class="m"><strong>${esc(S.title(x))}</strong><small>${S.sub(x)}</small></div><div class="act">${S.f.some(z => z[0] === 'consentement') && x.consentement ? `<button class="btn b-ko" data-ra="${x._id}" title="Retirer la date d'accord : téléphone, email et adresse ne seront plus affichés sur le site">Retirer l'accord</button>` : ''}<button class="btn b-ln" data-e="${x._id}">${ic('edit', 16)}Modifier</button><button class="btn b-ko b-ic" data-d="${x._id}" aria-label="Supprimer" title="Supprimer">${ic('trash', 16)}</button></div></div>`).join('')).join(''); };
+    $('#list').innerHTML = keys.map(k => `<div class="gh">${esc(S.glabel(k))} <span>(${g[k].length})</span></div>` + g[k].map(x => `<div class="row ${x.date && x.date < today ? 'past' : ''} ${sel.has(x._id) ? 'sel' : ''} ${DUP.on ? (DUP.del.has(x._id) ? 'dupdel' : 'dupkeep') : ''}"><label class="ck"><input type="checkbox" data-s="${esc(x._id)}" ${sel.has(x._id) ? 'checked' : ''} aria-label="Sélectionner ${esc(S.title(x))}"></label>${S.left(x)}<div class="m">${DUP.on ? (DUP.del.has(x._id) ? '<span class="dtag d">Doublon probable</span>' : '<span class="dtag k">À conserver</span>') : ''}<strong>${esc(S.title(x))}</strong><small>${S.sub(x)}</small></div><div class="act">${S.f.some(z => z[0] === 'consentement') && x.consentement ? `<button class="btn b-ko" data-ra="${x._id}" title="Retirer la date d'accord : téléphone, email et adresse ne seront plus affichés sur le site">Retirer l'accord</button>` : ''}<button class="btn b-ln" data-e="${x._id}">${ic('edit', 16)}Modifier</button><button class="btn b-ko b-ic" data-d="${x._id}" aria-label="Supprimer" title="Supprimer">${ic('trash', 16)}</button></div></div>`).join('')).join(''); };
   pdfBind();
   const vs = vstate && vstate.tab === col ? vstate : null; vstate = null;
   if (vs) {
@@ -1024,6 +1044,51 @@ async function viewList(col) {
       if (!((!q || JSON.stringify(fx).toLowerCase().includes(q)) && (!mo || S.group(fx) === mo) && (!ty || fx.type === ty))) { $('#q').value = ''; if ($('#mo')) $('#mo').value = ''; if ($('#ty')) $('#ty').value = ''; } }
   }
   draw(); ['#q', '#mo', '#ty'].forEach(s => $(s) && ($(s).oninput = draw));
+  /* ----- Sélection multiple + suppression groupée ----- */
+  $('#list').onchange = e => { const c = e.target.closest('[data-s]'); if (!c) return; c.checked ? sel.add(c.dataset.s) : sel.delete(c.dataset.s); c.closest('.row').classList.toggle('sel', c.checked); updBulk(); };
+  $('#selall').onchange = e => { shown.forEach(x => e.target.checked ? sel.add(x._id) : sel.delete(x._id)); draw(); };
+  $('#seldel').onclick = async () => {
+    if (me.role === 'lecture' || !sel.size) return;
+    const items = cache[col].filter(x => sel.has(x._id)); if (!items.length) return;
+    const noms = items.slice(0, 6).map(x => '« ' + (S.title(x) || 'Sans titre') + (x.date ? ' (' + x.date.split('-').reverse().join('/') + ')' : '') + ' »').join(' · ') + (items.length > 6 ? ` … et ${items.length - 6} autre${items.length - 6 > 1 ? 's' : ''}` : '');
+    const ok = isSup() ? await ask('Mettre à la corbeille ?', `${items.length} élément${items.length > 1 ? 's' : ''} : ${noms}. Ils pourront être restaurés pendant 30 jours.`, `Mettre ${items.length} à la corbeille`)
+                       : await ask('Supprimer ?', `${items.length} élément${items.length > 1 ? 's' : ''} : ${noms}. Ils seront supprimés.`, `Supprimer ${items.length} éléments`);
+    if (!ok) return;
+    const btn = $('#seldel'); let done = 0, fail = 0, last = '';
+    await busy(btn, async () => {
+      for (let i = 0; i < items.length; i += 5) {
+        btn.lastChild.textContent = `Suppression ${Math.min(i + 5, items.length)}/${items.length}…`;
+        await Promise.all(items.slice(i, i + 5).map(x => trash(C, x._id, x).then(() => { done++; sel.delete(x._id); }, er => { fail++; last = er.message; })));
+      }
+    });
+    toast(fail ? `${done} supprimé${done > 1 ? 's' : ''}, ${fail} en échec : ${last}` : `${done} supprimé${done > 1 ? 's' : ''}` + (isSup() ? ' — dans la corbeille' : ''), !!fail);
+    refresh();
+  };
+  if (col === 'events') {
+    const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const STOP = new Set(['concours', 'de', 'du', 'des', 'la', 'le', 'les', 'et', 'd', 'l', 'a', 'au', 'aux', 'en', 'sur', 'st', 'ste', 'saint', 'sainte', 'boulodrome', 'amiens', 'club']);
+    const toks = t => nrm(t).split(' ').filter(w => w && !STOP.has(w));
+    const near = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+    const lt = t => nrm(t).split(' ').filter(w => w.length > 1 && !['de', 'du', 'la', 'le', 'les', 'les', 'boulodrome'].includes(w));
+    const lieuOk = (a, b) => { const A = lt(a.lieu), B = lt(b.lieu); return !A.length || !B.length || A.some(x => B.some(y => near(x, y))); };
+    const score = (a, b) => { const A = toks(a.titre), B = toks(b.titre); if (!A.length || !B.length) return nrm(a.titre) === nrm(b.titre) ? 1 : 0; return A.filter(x => B.some(y => near(x, y))).length / Math.min(A.length, B.length); };
+    const heureOk = (a, b) => { const h = x => nrm(x.heure); return !h(a) || !h(b) || h(a) === h(b); };
+    const same = (a, b) => a.date && a.date === b.date && lieuOk(a, b) && heureOk(a, b) && (nrm(a.titre) === nrm(b.titre) || score(a, b) >= 0.6);
+    $('#dupfind').onclick = async () => {
+      let des = new Set(); try { (await getDocs(collection(db, 'designations'))).docs.forEach(d => des.add(d.id)); } catch {}
+      const l = cache.events.filter(e => e.date), par = new Map(l.map(e => [e._id, e._id]));
+      const find = i => { while (par.get(i) !== i) { par.set(i, par.get(par.get(i))); i = par.get(i); } return i; };
+      for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length && l[j].date === l[i].date; j++) if (same(l[i], l[j])) par.set(find(l[j]._id), find(l[i]._id));
+      const grp = {}; l.forEach(e => (grp[find(e._id)] ||= []).push(e));
+      const rich = e => (des.has(e._id) ? 100 : 0) + ['lien', 'lien2', 'equipes', 'obs', 'formation', 'heure', 'lieu', 'club', 'niveauMini'].filter(k => e[k]).length;
+      DUP.ids = new Set(); DUP.del = new Set(); let nb = 0;
+      Object.values(grp).filter(g => g.length > 1).forEach(g => { nb++; const keep = g.slice().sort((a, b) => rich(b) - rich(a))[0]; g.forEach(e => { DUP.ids.add(e._id); if (e !== keep) { DUP.del.add(e._id); sel.add(e._id); } }); });
+      if (!nb) return toast('Aucun doublon trouvé dans le calendrier 👍');
+      DUP.on = true; $('#dupoff').hidden = false; $('#mo').value = ''; $('#ty').value = ''; $('#q').value = ''; draw();
+      toast(`${nb} groupe${nb > 1 ? 's' : ''} de doublons : ${DUP.del.size} fiche${DUP.del.size > 1 ? 's' : ''} cochée${DUP.del.size > 1 ? 's' : ''}. Vérifie, puis clique sur « Supprimer la sélection ».`);
+    };
+    $('#dupoff').onclick = () => { DUP.on = false; $('#dupoff').hidden = true; draw(); };
+  }
   if (vs) requestAnimationFrame(() => { const r = vs.focusId && $(`#list [data-e="${vs.focusId}"]`)?.closest('.row'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); } else window.scrollTo(0, vs.y); });
   if (XL) { $('#xl').onclick = () => $('#xf').click();
     $('#xf').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
