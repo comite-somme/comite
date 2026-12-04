@@ -552,12 +552,29 @@ if(scrollToToday){ scrollToToday=false; goToToday(); }
       const FILE_EVENTS = EVENTS.slice();
       const nrmK = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
       const cleK = x => (x.date||'')+'|'+nrmK(x.titre);
+      /* Détection des doublons « souples » : l'admin a parfois saisi « Saint-Ouen » là où event.js dit
+         « Concours Saint-Ouen » (ou « Abbeville » / « Concours Abbeville », etc.). Deux compétitions sont
+         considérées identiques si : même date + lieux compatibles + titres qui se recoupent (mots génériques ignorés). */
+      const STOP = new Set(['concours','de','du','des','la','le','les','et','d','l','a','au','aux','en','sur','st','ste','saint','sainte','boulodrome','amiens','club']);
+      const toks = t => nrmK(t).split(' ').filter(w => w && !STOP.has(w));
+      const near = (a,b) => a===b || (a.length>=4 && b.length>=4 && (a.startsWith(b)||b.startsWith(a)));
+      const lieuToks = t => nrmK(t).split(' ').filter(w => w && w.length>1 && !['de','du','la','le','les','boulodrome','lès','les'].includes(w));
+      const lieuOk = (a,b) => { const A=lieuToks(a.lieu), B=lieuToks(b.lieu); if(!A.length||!B.length) return true; return A.some(x=>B.some(y=>near(x,y))); };
+      const titreScore = (a,b) => { const A=toks(a.titre), B=toks(b.titre); if(!A.length||!B.length) return nrmK(a.titre)===nrmK(b.titre)?1:0; const m=A.filter(x=>B.some(y=>near(x,y))).length; return m/Math.min(A.length,B.length); };
+      const memeCompet = (a,b) => (a.date||'')===(b.date||'') && lieuOk(a,b) && (cleK(a)===cleK(b) || titreScore(a,b)>=0.6);
       const FILE_SET = new Set(FILE_EVENTS);
       function mergeFile(){
         /* 2027 importé dans l'admin (>= 100 événements venant de la base) : l'admin est seul maître */
         if(EVENTS.filter(x => (x.date||'')>='2027-01-01' && !FILE_SET.has(x)).length >= 100) return;
-        const have = new Set(EVENTS.map(cleK));
-        FILE_EVENTS.forEach(x => { if((x.date||'')>='2027-01-01' && !have.has(cleK(x))) EVENTS.push(x); });
+        const admin = EVENTS.filter(x => !FILE_SET.has(x));
+        /* un événement admin n'« absorbe » qu'un seul événement du fichier (2 compétitions distinctes le même jour restent séparées) */
+        const pris = new Set();
+        FILE_EVENTS.forEach(x => {
+          if((x.date||'')<'2027-01-01' || EVENTS.includes(x)) return;
+          const i = admin.findIndex((a,k) => !pris.has(k) && memeCompet(a,x));
+          if(i>=0){ pris.add(i); return; }
+          EVENTS.push(x);
+        });
       }
       function renderMerged(){ mergeFile(); renderCalendar(); }
       mergeFile(); renderCalendar(); window.CMS_CAL = { EVENTS, renderCalendar: renderMerged };
