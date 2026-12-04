@@ -141,7 +141,18 @@ function applyClassements(list) {
     if ($('#annuaire-grid')) { const a = await list('annuaire'); if (a.length) applyAnnuaire(a); }
     if (window.CMS_CAL) {
       const e = await list('events');
-      if (e.length) { window.CMS_CAL.EVENTS.splice(0, window.CMS_CAL.EVENTS.length, ...e); window.CMS_CAL.renderCalendar(); }
+      if (e.length) {
+        // Admin = prioritaire. Les compétitions de la nouvelle saison présentes dans event.js
+        // (dates >= SAISON_FICHIER) restent affichées tant qu'elles ne sont pas saisies dans l'admin
+        // (un événement admin de même date + même titre remplace celui du fichier).
+        const SAISON_FICHIER = '2027-01-01';
+        const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const cle = x => `${x.date}|${nrm(x.titre)}`;
+        const cal = window.CMS_CAL.EVENTS, admin = new Set(e.map(cle));
+        const duFichier = cal.filter(x => (x.date || '') >= SAISON_FICHIER && !admin.has(cle(x)));
+        cal.splice(0, cal.length, ...e, ...duFichier);
+        window.CMS_CAL.renderCalendar();
+      }
     }
   } catch (err) { console.warn('Données Firestore indisponibles, contenu par défaut conservé.', err); }
 })();
