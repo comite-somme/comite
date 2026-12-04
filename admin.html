@@ -2175,10 +2175,10 @@ async function viewDashboard() {
    ne contiennent plus de coordonnées, les lire effacerait les données de la base. */
 function viewImport() {
   $('#main').innerHTML = head('Import', 'À faire une seule fois au départ : copie dans Firebase ce qui est écrit aujourd\'hui dans tes pages. Attention : les données déjà présentes dans la section choisie sont remplacées.') +
-  `<div class="card"><div class="flex">${[['settings', 'Infos du site'], ['events', 'Le Calendrier'], ['annuaire', 'L\'Annuaire']].map(([k, l]) => `<button class="btn b-bl" data-i="${k}">${ic('dl', 16)}Importer : ${l}</button>`).join('')}</div><p id="imsg" role="status" style="font-weight:700;margin:1rem 0 0"></p></div>`;
+  `<div class="card"><div class="flex">${[['settings', 'Infos du site'], ['events2027', 'Calendrier 2027 (ajout, sans rien supprimer)'], ['events', 'Le Calendrier (remplace tout)'], ['annuaire', 'L\'Annuaire']].map(([k, l]) => `<button class="btn b-bl" data-i="${k}">${ic('dl', 16)}Importer : ${l}</button>`).join('')}</div><p id="imsg" role="status" style="font-weight:700;margin:1rem 0 0"></p></div>`;
   $('#main').onclick = async e => { const b = e.target.closest('[data-i]'); if (!b) return; const k = b.dataset.i;
-    if (!await ask('Importer cette section ?', 'Les données existantes de cette section seront remplacées.', 'Importer')) return;
-    try { $('#imsg').textContent = 'Import en cours…'; const n = await IMPORT[k](); await logAct('import', 'Import', ({ settings: 'Infos du site', events: 'Le Calendrier', annuaire: 'L\'Annuaire' })[k] || k, `${n} élément${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''} (données précédentes remplacées)`); $('#imsg').textContent = `Terminé (${n} élément${n > 1 ? 's' : ''}).`; } catch (er) { $('#imsg').textContent = 'Erreur : ' + er.message; } };
+    if (!await ask('Importer cette section ?', k === 'events2027' ? 'Les compétitions de 2027 (et début 2028) du fichier event.js sont AJOUTÉES au calendrier. Rien n\'est supprimé ni modifié, et celles déjà présentes (même date et même titre) sont ignorées.' : 'Les données existantes de cette section seront remplacées.', 'Importer')) return;
+    try { $('#imsg').textContent = 'Import en cours…'; const n = await IMPORT[k](); await logAct('import', 'Import', ({ settings: 'Infos du site', events: 'Le Calendrier', events2027: 'Le Calendrier 2027', annuaire: 'L\'Annuaire' })[k] || k, `${n} élément${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}${k === 'events2027' ? ' (ajout, rien supprimé)' : ' (données précédentes remplacées)'}`); $('#imsg').textContent = `Terminé (${n} élément${n > 1 ? 's' : ''}).`; } catch (er) { $('#imsg').textContent = 'Erreur : ' + er.message; } };
 }
 const page = async u => new DOMParser().parseFromString(await (await fetch(u + '?' + Date.now())).text(), 'text/html');
 async function replaceAll(col, items, only) {
@@ -2198,9 +2198,22 @@ const IMPORT = {
     await setDoc(doc(db, 'settings', 'general'), s); return 1;
   },
   async events() {
-    const txt = await (await fetch('calendrier.html?' + Date.now())).text(), m = txt.match(/const EVENTS = (\[[\s\S]*?\n\s*\]);/);
-    if (!m) throw new Error('Calendrier introuvable dans calendrier.html');
+    const txt = await (await fetch('event.js?' + Date.now())).text(), m = txt.match(/const EVENTS = (\[[\s\S]*?\n\s*\]);/);
+    if (!m) throw new Error('Calendrier introuvable dans event.js');
     return replaceAll('events', new Function('return ' + m[1])().map(e => ({ date: e.date, titre: e.titre, type: e.type, lieu: e.lieu || '', heure: e.heure || '', formation: e.formation || '', obs: e.obs || '', lien: '', lienTexte: '', lien2: '', lien2Texte: '' })));
+  },
+  /* Calendrier 2027 : AJOUTE les compétitions de event.js (dates >= 2027-01-01) sans rien supprimer ni modifier.
+     Une compétition déjà présente (même date + même titre) est ignorée → on peut relancer sans créer de doublons. */
+  async events2027() {
+    const txt = await (await fetch('event.js?' + Date.now())).text(), m = txt.match(/const EVENTS = (\[[\s\S]*?\n\s*\]);/);
+    if (!m) throw new Error('Calendrier introuvable dans event.js');
+    const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const cle = x => (x.date || '') + '|' + nrm(x.titre);
+    const have = new Set((await getDocs(collection(db, 'events'))).docs.map(d => cle(d.data())));
+    const items = new Function('return ' + m[1])().filter(e => (e.date || '') >= '2027-01-01' && !have.has(cle(e)))
+      .map(e => ({ date: e.date, titre: e.titre, type: e.type, lieu: e.lieu || '', heure: e.heure || '', formation: e.formation || '', obs: e.obs || '', lien: e.lien || '', lienTexte: e.lienTexte || '', lien2: e.lien2 || '', lien2Texte: e.lien2Texte || '' }));
+    for (let i = 0; i < items.length; i += 400) { const b = writeBatch(db); items.slice(i, i + 400).forEach(it => b.set(doc(collection(db, 'events')), it)); await b.commit(); }
+    return items.length;
   },
   async annuaire() {
     return replaceAll('annuaire', [

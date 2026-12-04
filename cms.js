@@ -9,6 +9,16 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const nl = s => esc(s).replace(/\n/g, '<br>');
 const list = async c => (await getDocs(collection(db, c))).docs.map(d => d.data());
 
+// Diagnostic : ajouter ?debug à l'adresse de la page (ex. calendrier.html?debug) affiche un encadré en haut de page.
+const DEBUG = /[?&]debug\b/.test(location.search);
+const dbg = html => {
+  if (!DEBUG) return;
+  let b = document.getElementById('cms-debug');
+  if (!b) { b = document.createElement('div'); b.id = 'cms-debug'; b.style.cssText = 'position:relative;z-index:99999;background:#fff8dc;color:#222;border-bottom:3px solid #c9a84c;padding:10px 14px;font:13px/1.5 monospace;white-space:pre-wrap'; document.body.prepend(b); }
+  b.innerHTML += html + '\n';
+};
+const parMois = l => Object.entries(l.reduce((a, x) => { const k = String(x.date || '?').slice(0, 7); a[k] = (a[k] || 0) + 1; return a; }, {})).sort().map(x => x.join(':')).join('  ');
+
 function applySettings(s) {
   if (s.heroDesc && $('.hero-desc')) $('.hero-desc').textContent = s.heroDesc;
   $$('.stat-item').forEach((el, i) => {
@@ -139,6 +149,7 @@ function applyClassements(list) {
     if ($('#bloc-centre')) { const c = await list('clubs'); if (c.length) applyClubs(c); }
     if ($('.org-tree')) { const m = await list('membres'); if (m.length) applyComite(m); }
     if ($('#annuaire-grid')) { const a = await list('annuaire'); if (a.length) applyAnnuaire(a); }
+    if (DEBUG && !window.CMS_CAL) dbg('ATTENTION : window.CMS_CAL absent (calendrier.html pas à jour ?)');
     if (window.CMS_CAL) {
       const e = await list('events');
       if (e.length) {
@@ -149,10 +160,14 @@ function applyClassements(list) {
         const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const cle = x => `${x.date}|${nrm(x.titre)}`;
         const cal = window.CMS_CAL.EVENTS, admin = new Set(e.map(cle));
-        const duFichier = cal.filter(x => (x.date || '') >= SAISON_FICHIER && !admin.has(cle(x)));
+        dbg(`FICHIER event.js : ${cal.length} événements\n${parMois(cal)}\nADMIN (Firestore) : ${e.length} événements\n${parMois(e)}`);
+        // Dès que l'admin contient la saison 2027 (import fait), il devient seul maître : ce qui y est supprimé ne revient pas.
+        const importe = e.filter(x => (x.date || '') >= SAISON_FICHIER).length >= 100;
+        const duFichier = importe ? [] : cal.filter(x => (x.date || '') >= SAISON_FICHIER && !admin.has(cle(x)));
         cal.splice(0, cal.length, ...e, ...duFichier);
+        dbg(`AFFICHÉ après fusion : ${cal.length} événements\n${parMois(cal)}`);
         window.CMS_CAL.renderCalendar();
-      }
+      } else dbg('ADMIN (Firestore) : aucun événement → on affiche le fichier event.js seul : ' + window.CMS_CAL.EVENTS.length + ' événements');
     }
-  } catch (err) { console.warn('Données Firestore indisponibles, contenu par défaut conservé.', err); }
+  } catch (err) { console.warn('Données Firestore indisponibles, contenu par défaut conservé.', err); dbg('ERREUR : ' + (err && err.message || err)); }
 })();

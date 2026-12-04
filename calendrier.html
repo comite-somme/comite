@@ -388,7 +388,7 @@
 <footer id="site-footer"></footer>
 <script src="footer.js"></script>
 
-<script src="event.js"></script>
+<script src="event.js?v=20261204"></script>
 <script>
   window.addEventListener('scroll', () => {
     document.getElementById('navbar').style.boxShadow = window.scrollY > 30 ? '0 4px 30px rgba(0,0,0,0.4)' : 'none';
@@ -547,7 +547,30 @@ if(scrollToToday){ scrollToToday=false; goToToday(); }
       document.getElementById('cal-today').addEventListener('click',()=>{ year=today.getFullYear(); month=today.getMonth(); renderCalendar(); });
       document.getElementById('cal-year-jump').addEventListener('change',e=>{ year=+e.target.value; renderCalendar(); });
       document.getElementById('cal-search').addEventListener('input',e=>{ query=norm(e.target.value.trim()); renderCalendar(); });
-      renderCalendar(); window.CMS_CAL = { EVENTS, renderCalendar };
+      /* Garde-fou : les compétitions de event.js (2027 et après) sont toujours remises dans la liste,
+         même si l'admin (Firestore) ou cms.js ont remplacé les événements. Un événement de l'admin
+         de même date + même titre remplace celui du fichier. */
+      const FILE_EVENTS = EVENTS.slice();
+      const nrmK = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const cleK = x => (x.date||'')+'|'+nrmK(x.titre);
+      const FILE_SET = new Set(FILE_EVENTS);
+      function mergeFile(){
+        /* 2027 importé dans l'admin (>= 100 événements venant de la base) : l'admin est seul maître */
+        if(EVENTS.filter(x => (x.date||'')>='2027-01-01' && !FILE_SET.has(x)).length >= 100) return;
+        const have = new Set(EVENTS.map(cleK));
+        FILE_EVENTS.forEach(x => { if((x.date||'')>='2027-01-01' && !have.has(cleK(x))) EVENTS.push(x); });
+      }
+      function renderMerged(){ mergeFile(); renderCalendar(); }
+      mergeFile(); renderCalendar(); window.CMS_CAL = { EVENTS, renderCalendar: renderMerged };
+      /* Diagnostic : ajouter ?debug à l'adresse */
+      if(/[?&]debug\b/.test(location.search)){
+        const pm = l => Object.entries(l.reduce((a,x)=>{const k=String(x.date||'?').slice(0,7);a[k]=(a[k]||0)+1;return a;},{})).sort().map(x=>x.join(':')).join('  ');
+        const box = document.createElement('div');
+        box.style.cssText='position:relative;z-index:99999;background:#e8f5e9;border-bottom:3px solid #2e7d32;padding:10px 14px;font:13px/1.5 monospace;white-space:pre-wrap';
+        box.textContent = 'PAGE calendrier.html — event.js chargé : '+FILE_EVENTS.length+' événements\n'+pm(FILE_EVENTS)+(FILE_EVENTS.some(e=>e.date>='2027')?'':'\n⚠ AUCUN événement 2027 dans event.js : l\'ancien event.js est en ligne');
+        document.body.prepend(box);
+        setTimeout(()=>{ box.textContent += '\n\nAPRÈS CHARGEMENT ADMIN : '+EVENTS.length+' événements affichables\n'+pm(EVENTS); }, 4000);
+      }
   })();
 </script>
 <script src="nav.js"></script>
