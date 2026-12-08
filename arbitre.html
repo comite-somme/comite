@@ -5,50 +5,507 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0a2342">
-<title>Désignation d’arbitre — Comité de la Somme</title>
+<title>Gestion des arbitres — Comité de la Somme</title>
+<link rel="icon" type="image/png" href="logocomite.png">
+<link rel="stylesheet" href="fonts-admin.css">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a2342;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:1.2rem}
-  main{background:#fff;color:#14213d;border-radius:16px;padding:1.6rem;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-  h1{font-size:1.3rem;margin:0 0 .3rem}
-  .sub{color:#5b6475;margin:0 0 1rem}
-  dl{margin:0 0 1.2rem;display:grid;grid-template-columns:auto 1fr;gap:.35rem .8rem}
-  dt{color:#5b6475}dd{margin:0;font-weight:600}
-  .btns{display:flex;gap:.6rem;flex-wrap:wrap}
-  button{flex:1;min-height:48px;border:0;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
-  .ok{background:#067647;color:#fff}.ko{background:#fff;color:#b42318;border:2px solid #b42318}
-  button[disabled]{opacity:.5;cursor:default}
-  #msg{margin-top:1rem;font-weight:600}
+:root{--bleu:#0a2342;--bleu2:#163a6b;--or:#c9a84c;--fond:#f4f2ec;--carte:#fff;--txt:#1a1a2e;--mut:#5b6475;--ln:#e3dfd5;
+--g:#067647;--gb:#e7f6ee;--o:#b54708;--ob:#fdf0e1;--r:#b42318;--rb:#fdecea;--b:#175cd3;--bb:#e8f0fd;--n:#667085;--nb:#eef0f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.45 'DM Sans',system-ui,sans-serif}
+h1,h2,h3,p{margin:0}button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.btn{min-height:42px;padding:0 1rem;border-radius:10px;border:1.5px solid var(--bleu);background:#fff;color:var(--bleu);font-weight:600;display:inline-flex;align-items:center;gap:.4rem;justify-content:center}
+.btn:hover{background:#f0f4fa}.btn.pri{background:var(--bleu);color:#fff}.btn.pri:hover{background:var(--bleu2)}
+.btn.or{background:var(--or);border-color:var(--or);color:var(--bleu)}.btn.ko{border-color:var(--r);color:var(--r)}
+.btn.sm{min-height:34px;padding:0 .7rem;font-size:.88rem}.btn[disabled]{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;padding:.55rem .7rem;border:1.5px solid var(--ln);border-radius:10px;background:#fff;color:var(--txt);width:100%}
+label{display:block;font-weight:600;font-size:.9rem;margin:.7rem 0 .25rem}
+/* connexion */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bleu);padding:1rem}
+#login form{background:#fff;border-radius:16px;padding:1.8rem;max-width:380px;width:100%;box-shadow:0 10px 40px #0005}
+#login h1{font:400 1.8rem 'DM Serif Display',serif;color:var(--bleu)}#login p{color:var(--mut);margin:.3rem 0 1rem}
+#lerr{color:var(--r);font-weight:600;margin:.6rem 0 0}
+/* en-tête */
+header{background:var(--bleu);color:#fff;padding:.7rem 1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+header img{height:38px}header h1{font:400 1.35rem 'DM Serif Display',serif;flex:1;min-width:150px}
+header a,header button{color:#fff;background:#ffffff1f;border:0;border-radius:8px;padding:.45rem .8rem;text-decoration:none;font-size:.88rem}
+nav#tabs{background:#fff;border-bottom:1px solid var(--ln);display:flex;overflow-x:auto;position:sticky;top:0;z-index:5}
+nav#tabs button{flex:1;min-width:max-content;border:0;background:none;padding:.9rem 1rem;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
+nav#tabs button[aria-selected=true]{color:var(--bleu);border-color:var(--or)}
+nav#tabs .n{background:var(--r);color:#fff;border-radius:99px;font-size:.75rem;padding:.05rem .45rem;margin-left:.35rem}
+main{max-width:1000px;margin:0 auto;padding:1rem}
+.lead{color:var(--mut);margin:.2rem 0 1rem}
+h2.ti{font:400 1.6rem 'DM Serif Display',serif;color:var(--bleu);margin-bottom:.2rem}
+h3.sec{font-size:1.05rem;color:var(--bleu);margin:1.4rem 0 .6rem}
+/* pastilles et cartes */
+.pill{display:inline-block;border-radius:99px;font-size:.78rem;font-weight:700;padding:.15rem .6rem;white-space:nowrap}
+.pill.g{background:var(--gb);color:var(--g)}.pill.o{background:var(--ob);color:var(--o)}.pill.r{background:var(--rb);color:var(--r)}
+.pill.b{background:var(--bb);color:var(--b)}.pill.n{background:var(--nb);color:var(--n)}.pill.r2{background:var(--r);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem}
+.kpi{background:var(--carte);border:1px solid var(--ln);border-radius:14px;padding:.9rem;text-align:left;border-left:6px solid var(--n)}
+.kpi b{display:block;font-size:2rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.88rem}
+.kpi.r{border-left-color:var(--r)}.kpi.o{border-left-color:var(--o)}.kpi.b{border-left-color:var(--b)}.kpi.g{border-left-color:var(--g)}
+.card{background:var(--carte);border:1px solid var(--ln);border-radius:14px;padding:1rem;margin-bottom:.7rem}
+.ev{display:flex;gap:.9rem;border-left:6px solid var(--n)}.ev.r{border-left-color:var(--r)}.ev.o{border-left-color:var(--o)}.ev.b{border-left-color:var(--b)}.ev.g{border-left-color:var(--g)}
+.dt{width:56px;flex:none;text-align:center;background:var(--bleu);color:#fff;border-radius:10px;padding:.4rem 0;align-self:flex-start}
+.dt b{display:block;font-size:1.5rem;line-height:1.1}.dt span{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+.ev .bd{flex:1;min-width:0}.ev .t{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.ev h3{font-size:1.08rem}
+.meta{color:var(--mut);font-size:.9rem;margin:.15rem 0 .5rem}
+.bar{height:8px;background:var(--nb);border-radius:9px;overflow:hidden;margin:.3rem 0 .15rem}.bar i{display:block;height:100%;background:var(--g);border-radius:9px}
+.ev small{color:var(--mut)}
+.pl{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.ap{border-radius:8px;padding:.2rem .55rem;font-size:.88rem;font-weight:600;background:var(--nb)}
+.ap em{font-style:normal;font-weight:500;opacity:.85;font-size:.8rem}
+.ap.s-accepte{background:var(--gb);color:var(--g)}.ap.s-propose{background:var(--bb);color:var(--b)}.ap.s-refuse{background:var(--rb);color:var(--r);text-decoration:line-through}
+.none{color:var(--r);font-weight:600;font-size:.9rem}
+.warn{color:var(--o);font-weight:600;font-size:.86rem;margin-top:.3rem}
+.ac{display:flex;flex-direction:column;gap:.4rem;justify-content:center}
+.bar2{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem;align-items:center}
+.bar2 input[type=search]{flex:1;min-width:180px}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap}.chip{border:1.5px solid var(--ln);background:#fff;border-radius:99px;padding:.35rem .85rem;font-weight:600;font-size:.9rem;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}
+.empty{text-align:center;color:var(--mut);padding:2rem 1rem}
+.hello{background:linear-gradient(135deg,var(--bleu),var(--bleu2));color:#fff;border-radius:16px;padding:1.1rem 1.2rem;margin-bottom:1rem}
+.hello h2{font:400 1.4rem 'DM Serif Display',serif}.hello p{opacity:.85;margin-top:.2rem}
+.rep{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.6rem 0;border-top:1px solid var(--ln)}.rep:first-of-type{border:0}
+/* arbitres */
+.arb{display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between}.arb h3{font-size:1.05rem}.arb small{color:var(--mut)}
+.arb ul{margin:.4rem 0 0;padding-left:1.1rem;font-size:.9rem}.arb a{color:var(--b)}
+.stat{text-align:center;min-width:70px}.stat b{display:block;font-size:1.6rem}.stat span{font-size:.78rem;color:var(--mut)}
+/* calendrier */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal .h{text-align:center;font-size:.8rem;font-weight:700;color:var(--mut);padding:.3rem 0}
+.cal .d{background:#fff;border:1px solid var(--ln);border-radius:8px;min-height:84px;padding:.25rem;overflow:hidden}.cal .d.off{background:transparent;border-color:transparent}
+.cal .d.today{border:2px solid var(--or)}.cal .d>b{font-size:.78rem;color:var(--mut)}
+.cal .c{display:block;width:100%;text-align:left;border:0;border-radius:5px;margin-top:2px;padding:2px 4px;font-size:.72rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c.g{background:var(--gb);color:var(--g)}.c.o{background:var(--ob);color:var(--o)}.c.r{background:var(--rb);color:var(--r)}.c.b{background:var(--bb);color:var(--b)}.c.n{background:var(--nb);color:var(--n)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}.mnav h3{text-transform:capitalize;font-size:1.2rem}
+.legend{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.8rem}
+/* bilan */
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:.92rem}
+th,td{padding:.55rem .6rem;text-align:center;border-bottom:1px solid var(--ln)}th:first-child,td:first-child{text-align:left}
+th{background:var(--bleu);color:#fff;font-size:.8rem}.tw{overflow-x:auto}
+.mini{display:inline-block;height:8px;background:var(--or);border-radius:9px;vertical-align:middle}
+/* fenêtre */
+dialog{border:0;border-radius:16px;padding:0;width:min(780px,96vw);max-height:94vh;box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0a234299}
+.df{padding:1rem 1.2rem}.dh{background:var(--bleu);color:#fff;padding:1rem 1.2rem;display:flex;justify-content:space-between;gap:1rem}
+.dh h2{font:400 1.35rem 'DM Serif Display',serif}.dh p{opacity:.85;font-size:.9rem}.dh button{background:#ffffff26;border:0;color:#fff;border-radius:8px;width:36px;height:36px;font-size:1.1rem;align-self:flex-start}
+.dbody{padding:0 1.2rem 1rem;overflow:auto;max-height:calc(94vh - 190px)}
+.dfoot{padding:.8rem 1.2rem;border-top:1px solid var(--ln);display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;background:#faf9f5}
+.step{display:flex;gap:.5rem;align-items:center;font-weight:700;color:var(--bleu);margin:1.1rem 0 .5rem}.step i{background:var(--or);color:var(--bleu);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.85rem}
+.sel{border:1.5px solid var(--ln);border-radius:12px;padding:.7rem;margin-bottom:.5rem}.sel.refuse{opacity:.6}
+.sel-h{display:flex;justify-content:space-between;gap:.5rem}.sel-h small{display:block;color:var(--mut)}
+.seg{display:inline-flex;border:1.5px solid var(--ln);border-radius:9px;overflow:hidden;margin:.5rem .5rem 0 0}
+.seg button{border:0;background:#fff;padding:.4rem .7rem;font-size:.85rem;font-weight:600;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--bleu);color:#fff}
+.seg.st button[aria-pressed=true][data-v=accepte]{background:var(--g)}.seg.st button[aria-pressed=true][data-v=refuse]{background:var(--r)}
+.send{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem;margin-top:.5rem}
+.cand{text-align:left;border:1.5px solid var(--ln);background:#fff;border-radius:10px;padding:.5rem .7rem}.cand:hover{border-color:var(--bleu)}
+.cand b{display:block}.cand small{color:var(--mut)}.cand.club{border-color:var(--or);background:#fffaf0}.cand.no{opacity:.55;background:var(--nb)}
+.prog{background:var(--nb);border-radius:12px;padding:.7rem .9rem;margin-top:1rem}.prog.full{background:var(--gb)}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--bleu);color:#fff;padding:.7rem 1.1rem;border-radius:12px;z-index:99;max-width:92vw;font-weight:600;box-shadow:0 8px 30px #0005}
+#toast.err{background:var(--r)}
+.ro .wr{display:none!important}
+@media(max-width:560px){.ev{flex-wrap:wrap}.ac{flex-direction:row;width:100%}.ac .btn{flex:1}.cal .d{min-height:62px}.cal .c{font-size:.62rem}}
+@media print{header,nav#tabs,.bar2,.ac,.mnav button,.wr,#toast{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Désignation d’arbitre</h1>
-  <p class="sub" id="who"></p>
-  <dl id="info"></dl>
-  <div class="btns" id="btns"><button class="ok" data-s="accepte">J’accepte</button><button class="ko" data-s="refuse">Je refuse</button></div>
-  <p id="msg" role="status"></p>
-</main>
+<section id="login">
+  <form id="lf">
+    <h1>Gestion des arbitres</h1><p>Comité départemental de la Somme</p>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p id="lerr" hidden></p>
+    <button class="btn pri" style="width:100%;margin-top:1rem" id="lb">Se connecter</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <img src="logocomite.png" alt="">
+    <h1>Gestion des arbitres</h1>
+    <span id="who"></span>
+    <a href="admin.html">← Administration</a>
+    <button id="out">Déconnexion</button>
+  </header>
+  <nav id="tabs" role="tablist"></nav>
+  <main id="main" aria-live="polite"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" hidden role="status"></div>
+
 <script type="module">
-import { db } from './firebase-config.js';
-import { collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const q = new URLSearchParams(location.hash.slice(1)), $ = s => document.querySelector(s);
-const e = q.get('e'), a = q.get('a'), t = q.get('t');
-const long = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
-if (!e || !a || !t || t.length < 20) { $('#who').textContent = 'Ce lien n’est pas valide. Demande un nouveau lien au comité.'; $('#btns').hidden = true; }
-else {
-  $('#who').textContent = q.get('n') ? 'Bonjour ' + q.get('n') + ', merci de confirmer votre présence.' : 'Merci de confirmer votre présence.';
-  const rows = [['Compétition', q.get('ti')], ['Date', long(q.get('d'))], ['Lieu', q.get('l')], ['Heure', q.get('h')], ['Rôle', q.get('r')]].filter(r => r[1]);
-  $('#info').innerHTML = rows.map(r => '<dt></dt><dd></dd>').join('');
-  [...document.querySelectorAll('#info dt')].forEach((n, i) => n.textContent = rows[i][0]);
-  [...document.querySelectorAll('#info dd')].forEach((n, i) => n.textContent = rows[i][1]);
-  $('#btns').onclick = async ev => { const b = ev.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#btns button').forEach(x => x.disabled = true);
-    try {
-      await addDoc(collection(db, 'reponses'), { eid: e, aid: a, tok: t, statut: b.dataset.s, at: Date.now() });
-      $('#msg').textContent = b.dataset.s === 'accepte' ? 'Merci, votre acceptation est enregistrée.' : 'Merci, votre refus est enregistré. Le comité va vous remplacer.';
-    } catch (er) { $('#msg').textContent = 'Envoi impossible, réessayez ou contactez le comité.'; document.querySelectorAll('#btns button').forEach(x => x.disabled = false); }
-  };
+import { db, auth } from './firebase-config.js';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, doc, getDocs, getDoc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== Petits outils ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const today = iso(Date.now());
+const addDays = (d, n) => iso(new Date(d + 'T12:00:00').getTime() + n * 864e5);
+const frDate = d => d ? String(d).split('-').reverse().join('/') : '';
+const longDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const MOIS3 = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return m >= 9 ? y + '-' + (y + 1) : (y - 1) + '-' + y; };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const newTok = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : (Math.random().toString(36) + Date.now().toString(36) + Math.random().toString(36)).replace(/\./g, ''));
+const telIntl = t => { let n = String(t || '').replace(/[^\d+]/g, ''); if (n.startsWith('+')) n = n.slice(1); else if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '33' + n.slice(1); return /^\d{9,15}$/.test(n) ? n : ''; };
+const toast = (m, err) => { const t = $('#toast'); t.textContent = m; t.className = err ? 'err' : ''; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4500); };
+const busy = async (b, fn) => { if (b) b.disabled = true; try { return await fn(); } finally { if (b) b.disabled = false; } };
+
+/* ===== Règles métier (identiques à celles de l'administration) ===== */
+const EQ_PAR_ARBITRE = 64;          /* 1 arbitre par tranche de 64 équipes */
+const DROLES = [['principal', 'Principal ★'], ['arbitre', 'Arbitre'], ['delegue', 'Délégué']];
+const ROLE_LONG = { principal: 'Arbitre principal', arbitre: 'Arbitre', delegue: 'Délégué / observateur' };
+const DSTAT = { propose: 'À confirmer', accepte: 'Accepté', refuse: 'Refusé' };
+const STL = { vide: ['À pourvoir', 'r'], partiel: ['Incomplet', 'o'], confirmer: ['À confirmer', 'b'], complet: ['Confirmé', 'g'], na: ['Sans arbitre', 'n'] };
+const eqOf = ev => Number(ev.equipes) || 0;
+const actifs = d => ((d && d.arbitres) || []).filter(a => a.statut !== 'refuse');
+const requisOf = (ev, d) => (d && Number.isInteger(d.requis)) ? d.requis : (ev.type === 'autre' ? 0 : Math.max(1, Math.ceil(eqOf(ev) / EQ_PAR_ARBITRE)));
+const rangOf = r => { const t = norm(r); return /national|federal/.test(t) ? 3 : /region|ligue/.test(t) ? 2 : /departement/.test(t) ? 1 : 0; };
+const RANGS = { 2: 'régional', 3: 'national' };
+const niveauOf = ev => Number(ev.niveauMini) || 0;
+const memeClub = (m, ev) => { const a = norm(m.club); if (!a || !ev.club) return false; return String(ev.club).split('—').map(norm).filter(p => p.length >= 3).some(p => a.includes(p) || p.includes(a)); };
+
+/* ===== État ===== */
+const S = { me: null, ro: true, tab: 'todo', events: [], arbs: [], des: {}, ind: [], rep: [], q: '', filtre: 'traiter', saison: seasonOf(today), mois: today.slice(0, 7), openArb: null };
+const evById = id => S.events.find(e => e._id === id);
+const indispoOf = (aid, date) => S.ind.find(i => i.arbitreId === aid && i.du <= date && (i.au || i.du) >= date);
+function dejaPris(aid, ev) {
+  for (const [eid, d] of Object.entries(S.des)) { if (eid === ev._id) continue; const o = evById(eid);
+    if (o && o.date === ev.date && (d.arbitres || []).some(a => a.id === aid && a.statut !== 'refuse')) return o; }
+  return null;
 }
+const charge = (aid, ev) => Object.entries(S.des).reduce((n, [eid, d]) => { const o = evById(eid); return n + (o && seasonOf(o.date) === seasonOf(ev.date) && (d.arbitres || []).some(a => a.id === aid && a.statut !== 'refuse') ? 1 : 0); }, 0);
+const candidats = (ev, taken) => S.arbs.filter(m => !taken.has(m._id) && !indispoOf(m._id, ev.date) && !dejaPris(m._id, ev) && rangOf(m.role) >= niveauOf(ev))
+  .map(m => ({ m, club: memeClub(m, ev), n: charge(m._id, ev) })).sort((a, b) => (b.club - a.club) || (a.n - b.n) || (a.m.nom || '').localeCompare(b.m.nom || '', 'fr'));
+function warnsFor(ev, list) {
+  const w = [], act = (list || []).filter(a => a.statut !== 'refuse');
+  act.forEach(a => { const m = S.arbs.find(x => x._id === a.id), nom = a.nom || 'Arbitre';
+    if (!m) w.push(`${nom} n’est plus dans la liste des arbitres`);
+    const ind = indispoOf(a.id, ev.date); if (ind) w.push(`${nom} est indisponible${ind.motif ? ' (' + ind.motif + ')' : ''}`);
+    if (m && rangOf(m.role) < niveauOf(ev)) w.push(`${nom} n’a pas le niveau requis (${RANGS[niveauOf(ev)]} minimum)`);
+    const o = dejaPris(a.id, ev); if (o) w.push(`${nom} est déjà désigné le même jour : ${o.titre || 'autre compétition'}`); });
+  const np = act.filter(a => a.role === 'principal').length;
+  if (act.length && !np) w.push('Aucun arbitre principal désigné'); if (np > 1) w.push('Plusieurs arbitres principaux désignés');
+  return w;
+}
+function info(ev) {
+  const d = S.des[ev._id] || null, list = (d && d.arbitres) || [], act = list.filter(a => a.statut !== 'refuse'), need = requisOf(ev, d);
+  const conf = act.filter(a => a.statut === 'accepte').length;
+  const st = (need === 0 && !act.length) ? 'na' : !act.length ? 'vide' : act.length < need ? 'partiel' : act.some(a => a.statut !== 'accepte') ? 'confirmer' : 'complet';
+  const open = st === 'vide' || st === 'partiel';
+  return { d, list, act, need, conf, st, open,
+    w: ev.date >= today ? warnsFor(ev, list) : [],
+    mod: ev.date >= today && !!d && act.length > 0 && (d.date !== ev.date || (d.lieu || '') !== (ev.lieu || '') || (d.heure || '') !== (ev.heure || '')),
+    urg: ev.date >= today && ev.date <= addDays(today, 14) && (open || st === 'confirmer') };
+}
+const aTraiter = ev => { const i = info(ev); return ev.date >= today && (i.open || i.st === 'confirmer' || i.w.length || i.mod); };
+
+/* ===== Accès : mêmes comptes et mêmes droits que l'administration ===== */
+const HARD = ['cjMQ0hSuGpfhb85Rzok2X0hGjYW2', 'BCNghAr3FFWImmgNyTH6OzU0Juo1'];
+async function loadMe(u) {
+  if (HARD.includes(u.uid)) return { nom: '', role: 'super', ok: true };
+  let d = null; try { const sn = await getDoc(doc(db, 'admins', u.uid)); d = sn.exists() ? sn.data() : null; } catch (e) {}
+  if (!d || d.actif !== true) return { ok: false };
+  const ok = d.role === 'super' || (Array.isArray(d.droits) && d.droits.includes('designations'));
+  return { ok, nom: d.nom || '', role: d.role || 'lecture' };
+}
+onAuthStateChanged(auth, async u => {
+  if (!u) { $('#login').hidden = false; $('#app').hidden = true; return; }
+  const me = await loadMe(u);
+  if (!me.ok) { await signOut(auth); const e = $('#lerr'); e.textContent = 'Ce compte n’a pas accès aux désignations d’arbitres. Demandez à un super admin de cocher « Désignations des arbitres ».'; e.hidden = false; return; }
+  if (!me.nom) { try { const sn = await getDoc(doc(db, 'admins', u.uid)); me.nom = sn.exists() ? (sn.data().nom || '') : ''; } catch (e) {} }
+  S.me = me; S.ro = me.role === 'lecture'; document.body.classList.toggle('ro', S.ro);
+  $('#who').textContent = me.nom ? 'Bonjour ' + me.nom : '';
+  $('#login').hidden = true; $('#app').hidden = false;
+  const h = location.hash.slice(1); if (['todo', 'concours', 'arbitres', 'cal', 'bilan'].includes(h)) S.tab = h;
+  await charger();
+});
+$('#lf').onsubmit = async e => { e.preventDefault(); const er = $('#lerr'); er.hidden = true;
+  await busy($('#lb'), async () => { try { await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value); } catch { er.textContent = 'Email ou mot de passe incorrect.'; er.hidden = false; } }); };
+$('#out').onclick = () => signOut(auth);
+
+/* ===== Chargement des données ===== */
+async function charger() {
+  $('#main').innerHTML = '<p class="empty">Chargement…</p>';
+  try {
+    const [ev, me, ds] = await Promise.all([getDocs(collection(db, 'events')), getDocs(collection(db, 'membres')), getDocs(collection(db, 'designations'))]);
+    S.events = ev.docs.map(d => ({ ...d.data(), _id: d.id })).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date || '')).sort((a, b) => a.date.localeCompare(b.date) || (a.heure || '').localeCompare(b.heure || ''));
+    S.arbs = me.docs.map(d => ({ ...d.data(), _id: d.id })).filter(m => m.categorie === 'arbitre').sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr'));
+    const all = ds.docs.map(d => ({ ...d.data(), _id: d.id }));
+    S.des = {}; all.filter(x => x.type === 'ev').forEach(x => S.des[x.eventId] = x);
+    S.ind = all.filter(x => x.type === 'ab').sort((a, b) => (a.du || '').localeCompare(b.du || ''));
+    try { S.rep = (await getDocs(collection(db, 'reponses'))).docs.map(d => ({ ...d.data(), _id: d.id })).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { S.rep = []; }
+  } catch (e) { $('#main').innerHTML = `<p class="empty">Impossible de charger les données (${esc(e.code || e.message)}).</p>`; return; }
+  draw();
+}
+
+/* ===== Affichage général ===== */
+const TABS = [['todo', 'À faire'], ['concours', 'Concours'], ['arbitres', 'Arbitres'], ['cal', 'Calendrier'], ['bilan', 'Bilan']];
+function draw() {
+  const n = S.events.filter(aTraiter).length + S.rep.length;
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}${k === 'todo' && n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+  ({ todo: vTodo, concours: vConcours, arbitres: vArbitres, cal: vCal, bilan: vBilan })[S.tab]();
+}
+$('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; location.hash = S.tab; draw(); scrollTo(0, 0); };
+
+/* Carte d'un concours (utilisée dans « À faire » et « Concours ») */
+function card(ev) {
+  const i = info(ev), [lab, c] = STL[i.st], dt = new Date(ev.date + 'T12:00:00'), past = ev.date < today;
+  const meta = [longDate(ev.date).replace(/ \d{4}$/, ''), ev.lieu, ev.heure, eqOf(ev) ? eqOf(ev) + ' équipes' : ''].filter(Boolean).map(esc).join(' · ');
+  return `<article class="card ev ${c}">
+  <div class="dt"><b>${dt.getDate()}</b><span>${MOIS3[dt.getMonth()]}</span></div>
+  <div class="bd"><div class="t"><h3>${esc(ev.titre || 'Compétition')}</h3><span class="pill ${c}">${lab}</span>${i.urg ? '<span class="pill r2">Urgent</span>' : ''}</div>
+  <p class="meta">${meta}</p>
+  ${i.need > 0 ? `<div class="bar"><i style="width:${Math.min(100, Math.round(i.conf / i.need * 100))}%"></i></div><small>${i.conf} confirmé${i.conf > 1 ? 's' : ''} sur ${i.need} nécessaire${i.need > 1 ? 's' : ''}${i.act.length > i.conf ? ' · ' + (i.act.length - i.conf) + ' en attente de réponse' : ''}</small>` : ''}
+  <div class="pl">${i.list.map(a => `<span class="ap s-${esc(a.statut)}">${esc(a.nom)}${a.role === 'principal' ? ' ★' : ''} <em>${esc(DSTAT[a.statut] || '')}</em></span>`).join('') || '<span class="none">Personne n’est encore désigné</span>'}</div>
+  ${i.w.map(t => `<p class="warn">⚠ ${esc(t)}</p>`).join('')}${i.mod ? '<p class="warn">⚠ La compétition a changé depuis la désignation : prévenez les arbitres.</p>' : ''}</div>
+  <div class="ac">${!past && i.need > 0 && i.act.length < i.need ? `<button class="btn or sm wr" data-a="auto" data-id="${esc(ev._id)}" title="Choisit pour vous les arbitres les mieux placés">Désigner auto</button>` : ''}
+  <button class="btn ${i.open ? 'pri' : ''} sm" data-a="des" data-id="${esc(ev._id)}">${S.ro ? 'Voir' : (i.list.length ? 'Gérer' : 'Désigner')}</button></div></article>`;
+}
+
+/* ===== Onglet « À faire » ===== */
+function vTodo() {
+  const up = S.events.filter(e => e.date >= today), I = up.map(e => [e, info(e)]);
+  const k = { vide: I.filter(([, i]) => i.st === 'vide').length, partiel: I.filter(([, i]) => i.st === 'partiel').length, conf: I.filter(([, i]) => i.st === 'confirmer').length, ok: I.filter(([, i]) => i.st === 'complet').length, urg: I.filter(([, i]) => i.urg).length };
+  const list = up.filter(aTraiter).sort((a, b) => (info(b).urg - info(a).urg) || a.date.localeCompare(b.date));
+  const manque = up.filter(e => info(e).open && requisOf(e, S.des[e._id]) > 0).length;
+  $('#main').innerHTML = `<div class="hello"><h2>${S.me.nom ? 'Bonjour ' + esc(S.me.nom) : 'Bonjour'}</h2>
+    <p>${list.length || S.rep.length ? `Voici ce qu’il reste à faire : <b>${list.length}</b> concours à traiter${S.rep.length ? ` et <b>${S.rep.length}</b> réponse${S.rep.length > 1 ? 's' : ''} d’arbitre à valider` : ''}.` : 'Tout est à jour : aucun concours ne demande d’action. 👌'}</p></div>
+  <div class="kpis"><div class="kpi r"><b>${k.vide + k.partiel}</b><span>à pourvoir ou incomplets</span></div><div class="kpi b"><b>${k.conf}</b><span>en attente de réponse</span></div>
+  <div class="kpi o"><b>${k.urg}</b><span>urgents (14 jours)</span></div><div class="kpi g"><b>${k.ok}</b><span>confirmés</span></div></div>
+  ${S.rep.length ? `<div class="card"><h3>📩 ${S.rep.length} réponse${S.rep.length > 1 ? 's' : ''} d’arbitre à valider</h3>${S.rep.map(r => { const ev = evById(r.eid), a = (((S.des[r.eid] || {}).arbitres) || []).find(x => x.id === r.aid && x.tok === r.tok);
+    return `<div class="rep"><div><b>${esc(a ? a.nom : 'Réponse inconnue')} ${r.statut === 'accepte' ? 'accepte ✅' : 'refuse ❌'}</b><br><small>${esc(ev ? (ev.titre || '') + ' · ' + frDate(ev.date) : 'concours introuvable')}${a ? '' : ' · lien non reconnu, à ignorer'}</small></div>
+    <div class="send">${a ? `<button class="btn pri sm wr" data-a="rap" data-id="${esc(r._id)}">Appliquer</button>` : ''}<button class="btn sm wr" data-a="rig" data-id="${esc(r._id)}">Ignorer</button></div></div>`; }).join('')}</div>` : ''}
+  <div class="bar2"><h3 class="sec" style="margin:0;flex:1">Concours à traiter</h3>${manque && !S.ro ? `<button class="btn or" data-a="autoall">✨ Proposer des arbitres partout (${manque})</button>` : ''}</div>
+  ${list.length ? list.map(card).join('') : '<p class="empty">Rien à signaler pour le moment.</p>'}`;
+}
+
+/* ===== Onglet « Concours » ===== */
+const FILTRES = [['traiter', 'À traiter'], ['tous', 'Tous à venir'], ['complet', 'Confirmés'], ['passe', 'Passés']];
+function vConcours() {
+  const q = norm(S.q);
+  let l = S.events.filter(e => S.filtre === 'passe' ? e.date < today : e.date >= today);
+  if (S.filtre === 'traiter') l = l.filter(aTraiter); if (S.filtre === 'complet') l = l.filter(e => info(e).st === 'complet');
+  if (q) l = l.filter(e => norm([e.titre, e.lieu, e.club, e.formation, ((S.des[e._id] || {}).arbitres || []).map(a => a.nom).join(' ')].join(' ')).includes(q));
+  if (S.filtre === 'passe') l = l.slice().reverse();
+  $('#main').innerHTML = `<h2 class="ti">Concours</h2><p class="lead">Tous les concours du calendrier et leurs arbitres. Cliquez sur un concours pour désigner ou changer les arbitres.</p>
+  <div class="bar2"><input type="search" id="q" placeholder="Rechercher un concours, un lieu, un arbitre…" value="${esc(S.q)}" aria-label="Rechercher"></div>
+  <div class="chips bar2" role="group">${FILTRES.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${S.filtre === k}">${n}</button>`).join('')}</div>
+  <div id="lst">${l.length ? l.map(card).join('') : '<p class="empty">Aucun concours dans cette vue.</p>'}</div>`;
+  $('#q').oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; vConcours(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
+}
+
+/* ===== Onglet « Arbitres » ===== */
+function vArbitres() {
+  const sai = seasonOf(today);
+  const rows = S.arbs.map(m => {
+    const mine = S.events.map(e => ({ e, a: ((S.des[e._id] || {}).arbitres || []).find(x => x.id === m._id) })).filter(x => x.a && x.a.statut !== 'refuse');
+    const prochains = mine.filter(x => x.e.date >= today), saison = mine.filter(x => seasonOf(x.e.date) === sai);
+    const ind = S.ind.filter(i => i.arbitreId === m._id && (i.au || i.du) >= today), ouvert = S.openArb === m._id;
+    return `<div class="card arb"><div><h3>${esc(m.nom)}</h3><small>${[m.role, m.club].filter(Boolean).map(esc).join(' · ') || 'Niveau non renseigné'}</small><br>
+      <small>${m.tel ? `<a href="tel:${esc(m.tel)}">${esc(m.tel)}</a>` : '<span class="none">Pas de téléphone</span>'}${m.email ? ` · <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</small>
+      ${ind.length ? `<ul>${ind.map(i => `<li>🚫 Indisponible du ${frDate(i.du)}${i.au ? ' au ' + frDate(i.au) : ''}${i.motif ? ' (' + esc(i.motif) + ')' : ''} <button class="btn ko sm wr" data-a="indel" data-id="${esc(i._id)}">Retirer</button></li>`).join('')}</ul>` : ''}
+      ${ouvert ? `<ul>${prochains.map(x => `<li>${frDate(x.e.date)} — ${esc(x.e.titre || '')} <small>(${esc(DSTAT[x.a.statut])})</small></li>`).join('') || '<li>Aucune désignation à venir</li>'}</ul>` : ''}</div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap"><div class="stat"><b>${saison.length}</b><span>cette saison</span></div><div class="stat"><b>${prochains.length}</b><span>à venir</span></div>
+      <div class="send" style="flex-direction:column"><button class="btn sm" data-a="arbplan" data-id="${esc(m._id)}">${ouvert ? 'Masquer' : 'Voir le planning'}</button><button class="btn sm wr" data-a="indadd" data-id="${esc(m._id)}">+ Indisponibilité</button></div></div></div>`;
+  }).join('');
+  $('#main').innerHTML = `<h2 class="ti">Arbitres</h2><p class="lead">Qui est disponible, qui arbitre quoi. Pour modifier une fiche (téléphone, niveau, club), rendez-vous dans <a href="admin.html#arbitres">Administration → Arbitres</a>.</p>
+  <div class="bar2"><button class="btn pri wr" data-a="indadd">+ Déclarer une indisponibilité</button></div>${rows || '<p class="empty">Aucun arbitre enregistré. Ajoutez-les dans Administration → Arbitres.</p>'}`;
+}
+
+/* ===== Onglet « Calendrier » ===== */
+function vCal() {
+  const [y, m] = S.mois.split('-').map(Number), first = new Date(y, m - 1, 1), nb = new Date(y, m, 0).getDate(), dec = (first.getDay() + 6) % 7;
+  let cells = ''; for (let i = 0; i < dec; i++) cells += '<div class="d off"></div>';
+  for (let d = 1; d <= nb; d++) { const ds = y + '-' + pad(m) + '-' + pad(d);
+    cells += `<div class="d ${ds === today ? 'today' : ''}"><b>${d}</b>${S.events.filter(e => e.date === ds).map(e => { const i = info(e); return `<button class="c ${STL[i.st][1]}" data-a="des" data-id="${esc(e._id)}" title="${esc((e.titre || '') + ' — ' + STL[i.st][0])}">${esc(e.titre || 'Compétition')}</button>`; }).join('')}</div>`; }
+  $('#main').innerHTML = `<h2 class="ti">Calendrier</h2><p class="lead">Chaque concours est coloré selon l’état de ses arbitres.</p>
+  <div class="mnav"><button class="btn sm" data-a="mm" data-id="-1">← Précédent</button><h3>${first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h3><button class="btn sm" data-a="mm" data-id="1">Suivant →</button></div>
+  <div class="cal">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(j => `<div class="h">${j}</div>`).join('')}${cells}</div>
+  <div class="legend">${Object.values(STL).map(([l, c]) => `<span class="pill ${c}">${l}</span>`).join('')}</div>`;
+}
+
+/* ===== Onglet « Bilan » ===== */
+function bilan() {
+  const evs = S.events.filter(e => seasonOf(e.date) === S.saison);
+  const rows = S.arbs.map(m => { const r = { m, tot: 0, acc: 0, att: 0, ref: 0, pr: 0 };
+    evs.forEach(e => { const a = ((S.des[e._id] || {}).arbitres || []).find(x => x.id === m._id); if (!a) return;
+      if (a.statut === 'refuse') r.ref++; else { r.tot++; if (a.statut === 'accepte') r.acc++; else r.att++; if (a.role === 'principal') r.pr++; } });
+    return r; }).sort((a, b) => b.tot - a.tot || (a.m.nom || '').localeCompare(b.m.nom || '', 'fr'));
+  return { evs, rows };
+}
+function vBilan() {
+  const { evs, rows } = bilan(), max = Math.max(1, ...rows.map(r => r.tot));
+  const saisons = [...new Set([seasonOf(today), ...S.events.map(e => seasonOf(e.date))])].sort().reverse();
+  const nb = evs.filter(e => requisOf(e, S.des[e._id]) > 0), couv = nb.filter(e => ['complet', 'confirmer'].includes(info(e).st)).length;
+  $('#main').innerHTML = `<h2 class="ti">Bilan de la saison</h2><p class="lead">Combien de fois chaque arbitre a été désigné : pratique pour répartir équitablement.</p>
+  <div class="bar2"><select id="sai" style="max-width:220px">${saisons.map(s => `<option ${s === S.saison ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <button class="btn" data-a="csv">⬇ Exporter en CSV</button><button class="btn" data-a="print">🖨 Imprimer</button></div>
+  <div class="kpis"><div class="kpi"><b>${nb.length}</b><span>concours avec arbitre requis</span></div><div class="kpi g"><b>${couv}</b><span>couverts</span></div><div class="kpi r"><b>${nb.length - couv}</b><span>sans équipe complète</span></div></div>
+  <div class="tw"><table><thead><tr><th>Arbitre</th><th>Désignations</th><th>Acceptées</th><th>En attente</th><th>Refusées</th><th>Principal</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r.m.nom)}</td><td><b>${r.tot}</b> <span class="mini" style="width:${Math.round(r.tot / max * 70)}px"></span></td><td>${r.acc}</td><td>${r.att}</td><td>${r.ref}</td><td>${r.pr}</td></tr>`).join('') || '<tr><td colspan="6">Aucun arbitre.</td></tr>'}</tbody></table></div>`;
+  $('#sai').onchange = e => { S.saison = e.target.value; vBilan(); };
+}
+function exportCsv() {
+  const { evs } = bilan(), L = [['Date', 'Concours', 'Lieu', 'Heure', 'Équipes', 'Arbitre', 'Rôle', 'Statut']];
+  evs.forEach(e => { const l = (S.des[e._id] || {}).arbitres || []; if (!l.length) L.push([e.date, e.titre, e.lieu, e.heure, eqOf(e) || '', '', '', '']); l.forEach(a => L.push([e.date, e.titre, e.lieu, e.heure, eqOf(e) || '', a.nom, ROLE_LONG[a.role] || a.role, DSTAT[a.statut] || ''])); });
+  const csv = '\ufeff' + L.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'designations-arbitres-' + S.saison + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ===== Écriture dans la base (même format que l'administration) ===== */
+async function journal(action, cible, detail) {
+  try { await addDoc(collection(db, 'journal'), { date: Date.now(), qui: S.me.nom || (auth.currentUser?.email || ''), email: (auth.currentUser?.email || '').toLowerCase(), action, objet: 'Désignation', cible: String(cible).slice(0, 200), detail: String(detail || '').slice(0, 1500) }); } catch (e) {}
+}
+function diff(a, b) {
+  const A = (a && a.arbitres) || [], B = b.arbitres || [], L = [];
+  B.forEach(x => { const o = A.find(y => y.id === x.id); if (!o) L.push(`Ajout : ${x.nom} (${ROLE_LONG[x.role]}, ${DSTAT[x.statut].toLowerCase()})`);
+    else { if (o.role !== x.role) L.push(`${x.nom} : rôle ${ROLE_LONG[o.role]} → ${ROLE_LONG[x.role]}`); if (o.statut !== x.statut) L.push(`${x.nom} : ${DSTAT[o.statut].toLowerCase()} → ${DSTAT[x.statut].toLowerCase()}`); } });
+  A.forEach(y => { if (!B.some(x => x.id === y.id)) L.push(`Retrait : ${y.nom}`); });
+  return L.join('\n');
+}
+async function ecrire(ev, list, extra = {}) {
+  const before = S.des[ev._id] || null, did = 'ev_' + ev._id;
+  const d = { ...(before || {}), type: 'ev', eventId: ev._id, date: ev.date, titre: ev.titre || '', lieu: ev.lieu || '', heure: ev.heure || '', arbitres: list, note: (before && before.note) || '', requis: before && Number.isInteger(before.requis) ? before.requis : null, ...extra, majLe: Date.now(), par: S.me.nom || '' };
+  delete d._id; await setDoc(doc(db, 'designations', did), d);
+  await journal(before ? 'modif' : 'ajout', `${ev.titre || 'Compétition'} (${frDate(ev.date)})`, diff(before, d));
+  S.des[ev._id] = { ...d, _id: did }; return S.des[ev._id];
+}
+async function autoUn(ev) {
+  const before = S.des[ev._id] || null, taken = new Set(((before && before.arbitres) || []).map(a => a.id));
+  const need = requisOf(ev, before) - actifs(before).length; if (need <= 0) return 0;
+  const c = candidats(ev, taken).slice(0, need); if (!c.length) return 0;
+  const hasP = actifs(before).some(a => a.role === 'principal');
+  const add = c.map((x, i) => ({ id: x.m._id, nom: x.m.nom, role: (!hasP && i === 0) ? 'principal' : 'arbitre', statut: 'propose', tok: newTok() }));
+  await ecrire(ev, [...((before && before.arbitres) || []), ...add]); return add.length;
+}
+async function autoTout() {
+  const l = S.events.filter(e => e.date >= today && requisOf(e, S.des[e._id]) > 0 && info(e).open);
+  if (!l.length) return toast('Tous les concours à venir ont déjà leurs arbitres.');
+  if (!confirm(`Proposer des arbitres pour ${l.length} concours ?\n\nLe logiciel choisit d’abord les arbitres du club organisateur, puis les moins sollicités. Chaque désignation reste « À confirmer » : rien n’est envoyé aux arbitres tant que vous ne les prévenez pas.`)) return;
+  let ok = 0, ko = 0; for (const ev of l) { try { (await autoUn(ev)) ? ok++ : ko++; } catch (e) { ko++; } }
+  draw(); toast(ok + ' concours complété' + (ok > 1 ? 's' : '') + (ko ? ' · ' + ko + ' sans arbitre disponible' : ''), ko && !ok);
+}
+async function appliquerRep(id) {
+  const r = S.rep.find(x => x._id === id), before = r && S.des[r.eid], ev = r && evById(r.eid); if (!before || !ev) return toast('Concours ou désignation introuvable.', 1);
+  const list = before.arbitres.map(a => ({ ...a })), a = list.find(x => x.id === r.aid && x.tok === r.tok); if (!a) return toast('Lien non reconnu.', 1);
+  a.statut = r.statut === 'accepte' ? 'accepte' : 'refuse';
+  await ecrire(ev, list, { par: 'Réponse de ' + a.nom }); await deleteDoc(doc(db, 'reponses', id)); S.rep = S.rep.filter(x => x._id !== id); draw();
+  toast(a.statut === 'refuse' ? a.nom + ' a refusé : ouvrez le concours pour le remplacer.' : a.nom + ' a accepté ✅');
+}
+
+/* ===== Fenêtre « Désigner les arbitres » ===== */
+function lienRep(ev, a) { const q = new URLSearchParams({ e: ev._id, a: a.id, t: a.tok, n: a.nom || '', ti: ev.titre || '', d: ev.date || '', l: ev.lieu || '', h: ev.heure || '', r: ROLE_LONG[a.role] || '' });
+  return location.origin + location.pathname.replace(/[^/]*$/, '') + 'arbitre.html#' + q.toString(); }
+const msgInd = (ev, a, eq) => `Bonjour,\n\nVous êtes désigné(e) (${(ROLE_LONG[a.role] || '').toLowerCase()}) pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${eq ? '\n• Équipes attendues : ' + eq : ''}\n\nMerci de répondre en un clic (accepter / refuser) :\n${lienRep(ev, a)}\n\nComité Départemental 80`;
+
+function ouvrir(id) {
+  const ev = evById(id); if (!ev) return;
+  const dlg = $('#dlg'), before = S.des[id] || null, ro = S.ro;
+  const cur = { list: ((before && before.arbitres) || []).map(a => ({ ...a })), q: '' };
+  const nbEq = () => +($('#d-eq') || {}).value || eqOf(ev);
+  const reqVal = () => { const r = $('#d-rq'); if (!r) return (before && Number.isInteger(before.requis)) ? before.requis : null; return r.value === '' ? null : Math.max(0, +r.value); };
+  const need = () => { const r = reqVal(); return r !== null ? r : (ev.type === 'autre' ? 0 : Math.max(1, Math.ceil(nbEq() / EQ_PAR_ARBITRE))); };
+  const act = () => cur.list.filter(a => a.statut !== 'refuse');
+  dlg.innerHTML = `<div class="dh"><div><h2>${esc(ev.titre || 'Compétition')}</h2><p>${esc(longDate(ev.date))}${ev.lieu ? ' · ' + esc(ev.lieu) : ''}${ev.heure ? ' · ' + esc(ev.heure) : ''}</p></div><button type="button" data-x aria-label="Fermer">✕</button></div>
+  <div class="dbody"><div id="zh"></div>
+    <div class="step"><i>1</i>Arbitres désignés</div><div id="zl"></div>
+    ${ro ? '' : `<div class="step"><i>2</i>Ajouter un arbitre <button type="button" class="btn or sm" id="d-sug" style="margin-left:auto">✨ Proposer automatiquement</button></div>
+    <input type="search" id="d-find" placeholder="Chercher un nom ou un club…" aria-label="Chercher un arbitre"><div class="cands" id="zc"></div>
+    <details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Plus d’options (équipes, nombre d’arbitres, note)</summary>
+      <label for="d-eq">Nombre d’équipes</label><input id="d-eq" type="number" min="0" value="${eqOf(ev) || ''}">
+      <label for="d-rq">Arbitres nécessaires (vide = automatique : 1 par tranche de ${EQ_PAR_ARBITRE} équipes)</label><input id="d-rq" type="number" min="0" value="${before && Number.isInteger(before.requis) ? before.requis : ''}">
+      <label for="d-nt">Note interne</label><textarea id="d-nt" rows="2">${esc((before && before.note) || '')}</textarea></details>`}</div>
+  <div class="dfoot"><button type="button" class="btn" data-x>Fermer</button>${ro ? '' : '<button type="button" class="btn pri" id="d-ok">Enregistrer</button>'}</div>`;
+  const drawH = () => { const n = act().length, q = need(), full = q > 0 && n >= q, w = warnsFor(ev, cur.list);
+    $('#zh').innerHTML = `<div class="prog ${full ? 'full' : ''}"><b>${n}${q > 0 ? ' / ' + q : ''}</b> arbitre${n > 1 ? 's' : ''} désigné${n > 1 ? 's' : ''}${q > 0 ? ` sur ${q} nécessaire${q > 1 ? 's' : ''}` : ''}${niveauOf(ev) ? ' · niveau ' + RANGS[niveauOf(ev)] + ' minimum' : ''}${nbEq() ? ' · ' + nbEq() + ' équipes' : ' · équipes non renseignées'}${full ? ' ✓' : ''}${w.map(t => `<p class="warn">⚠ ${esc(t)}</p>`).join('')}</div>`; };
+  const seg = (i, k, opts, val, cls) => `<div class="seg ${cls || ''}">${opts.map(([v, n]) => `<button type="button" data-sg="${i}:${k}:${v}" data-v="${v}" aria-pressed="${v === val}" ${ro ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
+  const drawL = () => {
+    $('#zl').innerHTML = cur.list.length ? cur.list.map((a, i) => { const m = S.arbs.find(x => x._id === a.id) || {};
+      return `<div class="sel ${a.statut === 'refuse' ? 'refuse' : ''}"><div class="sel-h"><div><b>${esc(a.nom)}</b><small>${[m.role, m.club, m.tel, m.email].filter(Boolean).map(esc).join(' · ')}</small></div>${ro ? '' : `<button type="button" class="btn ko sm" data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">Retirer</button>`}</div>
+      ${seg(i, 'role', DROLES, a.role)}${seg(i, 'statut', [['propose', 'À confirmer'], ['accepte', 'Accepté'], ['refuse', 'Refusé']], a.statut, 'st')}
+      ${ro ? '' : `<div class="send"><span style="font-size:.85rem;color:var(--mut);align-self:center">Prévenir :</span><button type="button" class="btn sm" data-send="${i}:wa">WhatsApp</button><button type="button" class="btn sm" data-send="${i}:sms">SMS</button><button type="button" class="btn sm" data-send="${i}:mail">Email</button><button type="button" class="btn sm" data-cp="${i}">Copier le message</button>${a.statut === 'refuse' ? `<button type="button" class="btn or sm" data-rp="${i}">↻ Remplacer</button>` : ''}</div>`}</div>`; }).join('')
+      : '<p class="empty" style="padding:.8rem">Personne pour l’instant. ' + (ro ? '' : 'Touchez un arbitre ci-dessous ou utilisez « Proposer automatiquement ».') + '</p>';
+    drawC(); drawH(); };
+  const drawC = () => { if (ro) return; const taken = new Set(cur.list.map(a => a.id)), q = norm(cur.q);
+    const l = S.arbs.filter(m => !taken.has(m._id) && (!q || norm([m.nom, m.club, m.role].join(' ')).includes(q)))
+      .map(m => { const ind = indispoOf(m._id, ev.date), pris = dejaPris(m._id, ev), low = rangOf(m.role) < niveauOf(ev), club = memeClub(m, ev); return { m, ind, pris, low, club, bad: !!(ind || pris || low), n: charge(m._id, ev) }; })
+      .sort((a, b) => (a.bad - b.bad) || (b.club - a.club) || (a.n - b.n) || (a.m.nom || '').localeCompare(b.m.nom || '', 'fr'));
+    $('#zc').innerHTML = l.length ? l.map(x => `<button type="button" class="cand ${x.club && !x.bad ? 'club' : ''} ${x.bad ? 'no' : ''}" data-add="${esc(x.m._id)}"><b>${x.club ? '★ ' : ''}${esc(x.m.nom)}</b><small>${x.ind ? 'Indisponible' + (x.ind.motif ? ' (' + esc(x.ind.motif) + ')' : '') : x.pris ? 'Déjà pris ce jour' : x.low ? 'Niveau insuffisant' : [x.club ? 'Club organisateur' : '', x.m.role, x.n + ' désignation' + (x.n > 1 ? 's' : '') + ' cette saison'].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('') : '<p class="empty">Aucun arbitre ne correspond.</p>'; };
+  const add = m => cur.list.push({ id: m._id, nom: m.nom, role: act().some(a => a.role === 'principal') ? 'arbitre' : 'principal', statut: 'propose', tok: newTok() });
+  const sauver = async (garder, btn) => {
+    const list = cur.list.map(a => ({ id: a.id, nom: a.nom, role: a.role, statut: a.statut, tok: a.tok || newTok() }));
+    if (!before && !list.length) { toast('Ajoutez au moins un arbitre.', 1); return false; }
+    let ok = false;
+    await busy(btn, async () => { try {
+      const eq = nbEq(); if (eq !== eqOf(ev)) { await setDoc(doc(db, 'events', ev._id), { equipes: eq }, { merge: true }); ev.equipes = eq; }
+      await ecrire(ev, list, { note: ($('#d-nt') || {}).value ? $('#d-nt').value.trim() : '', requis: reqVal() });
+      cur.list = list; ok = true; if (!garder) { dlg.close(); toast('Désignation enregistrée ✅'); } draw();
+    } catch (e) { toast('Échec de l’enregistrement : ' + e.message, 1); } });
+    return ok; };
+  const envoyer = async (i, canal) => { const a = cur.list[i], m = S.arbs.find(x => x._id === a.id) || {}, to = canal === 'mail' ? String(m.email || '').trim() : telIntl(m.tel);
+    if (!to) return toast(`Pas de ${canal === 'mail' ? 'email' : 'numéro de téléphone valide'} pour ${a.nom} : complétez sa fiche dans Administration → Arbitres.`, 1);
+    if (!a.tok) a.tok = newTok(); if (!await sauver(true)) return;
+    const body = msgInd(ev, cur.list[i], nbEq()), enc = encodeURIComponent;
+    if (canal === 'wa') { const l = document.createElement('a'); l.href = 'https://wa.me/' + to + '?text=' + enc(body); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
+    else location.href = canal === 'sms' ? 'sms:+' + to + '?&body=' + enc(body) : 'mailto:' + enc(to) + '?subject=' + enc(`Désignation arbitre — ${ev.titre} (${frDate(ev.date)})`) + '&body=' + enc(body);
+    toast('Désignation enregistrée · message prêt pour ' + a.nom + ' : appuyez sur Envoyer'); };
+  dlg.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+    if (D.x !== undefined) return dlg.close();
+    if (D.add) { const m = S.arbs.find(x => x._id === D.add); if (m) { add(m); drawL(); } }
+    else if (D.sg) { const [i, k, v] = D.sg.split(':'), a = cur.list[+i]; if (!a) return; a[k] = v; if (k === 'role' && v === 'principal') cur.list.forEach((o, j) => { if (j !== +i && o.role === 'principal') o.role = 'arbitre'; }); drawL(); }
+    else if (D.rm !== undefined) { cur.list.splice(+D.rm, 1); drawL(); }
+    else if (D.send) { const [i, c] = D.send.split(':'); envoyer(+i, c); }
+    else if (D.cp !== undefined) { const a = cur.list[+D.cp]; if (!a.tok) a.tok = newTok(); if (!await sauver(true)) return; navigator.clipboard.writeText(msgInd(ev, a, nbEq())).then(() => toast('Message et lien copiés : collez-les dans WhatsApp, SMS ou un email'), () => toast('Copie impossible sur ce navigateur', 1)); }
+    else if (D.rp !== undefined) { const old = cur.list[+D.rp], c = candidats(ev, new Set(cur.list.map(a => a.id)))[0]; if (!c) return toast('Aucun arbitre disponible pour le remplacer ce jour-là.', 1);
+      const wasP = old.role === 'principal'; if (wasP) old.role = 'arbitre'; cur.list.push({ id: c.m._id, nom: c.m.nom, role: wasP ? 'principal' : old.role, statut: 'propose', tok: newTok() }); drawL(); toast(c.m.nom + ' proposé en remplacement : enregistrez puis prévenez-le'); }
+    else if (b.id === 'd-sug') { const n = need() - act().length; if (n <= 0) return toast('Le nombre d’arbitres nécessaire est déjà atteint.'); const c = candidats(ev, new Set(cur.list.map(a => a.id))).slice(0, n);
+      if (!c.length) return toast('Aucun arbitre disponible ce jour-là.', 1); c.forEach(x => add(x.m)); drawL(); toast(c.length + ' arbitre' + (c.length > 1 ? 's' : '') + ' proposé' + (c.length > 1 ? 's' : '') + (c.some(x => x.club) ? ' (club organisateur en priorité)' : '')); }
+    else if (b.id === 'd-ok') sauver(false, b); };
+  dlg.oninput = e => { if (e.target.id === 'd-find') { cur.q = e.target.value; drawC(); } else if (e.target.id === 'd-eq' || e.target.id === 'd-rq') drawH(); };
+  dlg.showModal(); drawL();
+  if (!ro && !before && need() > 0) $('#d-sug').click();   /* concours vide : on propose directement */
+}
+
+/* ===== Indisponibilités ===== */
+function indispo(aid) {
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<div class="dh"><div><h2>Déclarer une indisponibilité</h2><p>L’arbitre ne sera plus proposé sur ces dates.</p></div><button type="button" data-x aria-label="Fermer">✕</button></div>
+  <div class="dbody"><label for="i-a">Arbitre</label><select id="i-a">${S.arbs.map(m => `<option value="${esc(m._id)}" ${m._id === aid ? 'selected' : ''}>${esc(m.nom)}</option>`).join('')}</select>
+  <label for="i-du">Du</label><input id="i-du" type="date" value="${today}"><label for="i-au">Au (laisser vide pour un seul jour)</label><input id="i-au" type="date">
+  <label for="i-mo">Motif (facultatif)</label><input id="i-mo" placeholder="Vacances, travail…"></div>
+  <div class="dfoot"><button type="button" class="btn" data-x>Annuler</button><button type="button" class="btn pri" id="i-ok">Enregistrer</button></div>`;
+  dlg.oninput = null;
+  dlg.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) return dlg.close();
+    if (b.id !== 'i-ok') return;
+    const a = $('#i-a').value, du = $('#i-du').value, au = $('#i-au').value; if (!a || !du) return toast('Choisissez un arbitre et une date de début.', 1); if (au && au < du) return toast('La date de fin est avant le début.', 1);
+    const m = S.arbs.find(x => x._id === a), d = { type: 'ab', arbitreId: a, nom: m ? m.nom : '', du, au: au && au !== du ? au : '', motif: $('#i-mo').value.trim() };
+    await busy(b, async () => { try { const r = await addDoc(collection(db, 'designations'), d); S.ind.push({ ...d, _id: r.id }); S.ind.sort((x, y) => x.du.localeCompare(y.du)); await journal('ajout', 'Indisponibilité · ' + d.nom, `Du ${frDate(du)}${d.au ? ' au ' + frDate(d.au) : ''}${d.motif ? ' — ' + d.motif : ''}`); dlg.close(); draw(); toast('Indisponibilité enregistrée'); } catch (er) { toast('Échec : ' + er.message, 1); } }); };
+  dlg.showModal();
+}
+
+/* ===== Clics généraux ===== */
+$('#main').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, id = b.dataset.id;
+  if (b.dataset.f) { S.filtre = b.dataset.f; return vConcours(); }
+  if (a === 'des') ouvrir(id);
+  else if (a === 'auto') { if (S.ro) return; await busy(b, async () => { try { const ev = evById(id), n = await autoUn(ev); if (!n) return toast('Aucun arbitre disponible ce jour-là.', 1); draw(); toast(n + ' arbitre' + (n > 1 ? 's' : '') + ' proposé' + (n > 1 ? 's' : '') + ' : ouvrez le concours pour les prévenir'); } catch (er) { toast('Échec : ' + er.message, 1); } }); }
+  else if (a === 'autoall') autoTout();
+  else if (a === 'rap') busy(b, () => appliquerRep(id).catch(er => toast('Échec : ' + er.message, 1)));
+  else if (a === 'rig') { try { await deleteDoc(doc(db, 'reponses', id)); S.rep = S.rep.filter(x => x._id !== id); draw(); } catch (er) { toast('Échec : ' + er.message, 1); } }
+  else if (a === 'arbplan') { S.openArb = S.openArb === id ? null : id; vArbitres(); }
+  else if (a === 'indadd') indispo(id);
+  else if (a === 'indel') { if (!confirm('Retirer cette indisponibilité ?')) return; try { await deleteDoc(doc(db, 'designations', id)); S.ind = S.ind.filter(i => i._id !== id); vArbitres(); toast('Indisponibilité retirée'); } catch (er) { toast('Échec : ' + er.message, 1); } }
+  else if (a === 'mm') { const [y, m] = S.mois.split('-').map(Number), d = new Date(y, m - 1 + Number(id), 1); S.mois = d.getFullYear() + '-' + pad(d.getMonth() + 1); vCal(); }
+  else if (a === 'csv') exportCsv();
+  else if (a === 'print') print();
+};
 </script>
 </body>
 </html>
