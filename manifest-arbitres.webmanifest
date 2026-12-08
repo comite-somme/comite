@@ -1,0 +1,25 @@
+{
+  "id": "./arbitre.html",
+  "name": "Arbitres — Comité de la Somme",
+  "short_name": "CD80 Arbitres",
+  "description": "Gestion des désignations d'arbitres du Comité de la Somme FFPJP.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./arbitre.html?source=pwa",
+  "scope": "./arbitre.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a2342",
+  "theme_color": "#0a2342",
+  "categories": ["sports", "productivity"],
+  "icons": [
+    { "src": "icons/arbitres-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/arbitres-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/arbitres-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "À faire", "url": "./arbitre.html#todo", "icons": [{ "src": "icons/arbitres-192.png", "sizes": "192x192" }] },
+    { "name": "Calendrier", "url": "./arbitre.html#cal", "icons": [{ "src": "icons/arbitres-192.png", "sizes": "192x192" }] },
+    { "name": "Arbitres", "url": "./arbitre.html#arbitres", "icons": [{ "src": "icons/arbitres-192.png", "sizes": "192x192" }] }
+  ]
+}

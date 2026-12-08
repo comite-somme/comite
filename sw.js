@@ -22,7 +22,7 @@ self.addEventListener('notificationclick', event => {
   }));
 });
 
-const VERSION = 'v13'; /* v4 : menu sans Régionaux ; v3 : notifications push + données hors ligne */
+const VERSION = 'v14'; /* v4 : menu sans Régionaux ; v3 : notifications push + données hors ligne */
 const SHELL = 'cd80-shell-' + VERSION;
 const RUNTIME = 'cd80-runtime-' + VERSION;
 
@@ -43,7 +43,7 @@ try {
 
 const PRECACHE = [
   './', 'index.html', 'offline.html', 'base.css', 'hub.css', 'nav.js', 'footer.js', 'pwa.js', 'track.js',
-  'logocomite.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'logocomite.png', 'icons/icon-192.png', 'icons/icon-512.png', 'arbitre.html', 'manifest-arbitres.webmanifest', 'icons/arbitres-192.png',
   'clubs.html', 'calendrier.html', 'cdc.html', 'championnats.html', 'classement.html', 'comite.html',
   'archives.html', 'resultats.html', 'tirages.html', 'documentations.html', 'annuaire.html', 'coupe-de-france.html', 'regionaux.html', 'confidentialite.html',
   'site-data.js', 'event.js', 'cms.js', 'hub.js', 'hub.css', 'push.js', 'agenda.js', 'meteo.js', 'firebase-config.js', 'fonts.css', 'manifest.webmanifest'

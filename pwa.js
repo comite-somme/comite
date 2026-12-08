@@ -15,6 +15,9 @@
   }
 
   var isAdmin = /admin\.html$/i.test(location.pathname);
+  var isArb = /arbitre\.html$/i.test(location.pathname);
+  /* page de réponse d'un arbitre (lien reçu par message) : on ne propose pas d'installer l'application */
+  if (isArb && /(^|[#&])e=/.test(location.hash)) return;
   /* détection robuste de l'app installée : tous les modes d'affichage « application », l'iPhone, le lancement via ?source=pwa
      (retenu pour toute la session, car les autres pages n'ont plus ce paramètre) */
   var standalone = ['standalone', 'window-controls-overlay'].some(function (m) { try { return window.matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } }) || navigator.standalone === true;
@@ -24,17 +27,17 @@
   } catch (e) {}
   var SHOW_MS = 30 * 1000;                                /* la bulle reste 30 secondes maximum, puis disparaît */
   var DELAY = 15 * 24 * 3600 * 1000;                      /* après un clic sur la croix : plus de bulle pendant 15 jours */
-  var K_INST = isAdmin ? 'pwaInstalledAdmin' : 'pwaInstalled', K_HIDE = isAdmin ? 'pwaHideAtAdmin' : 'pwaHideAt';
+  var K_INST = isAdmin ? 'pwaInstalledAdmin' : isArb ? 'pwaInstalledArb' : 'pwaInstalled', K_HIDE = isAdmin ? 'pwaHideAtAdmin' : isArb ? 'pwaHideAtArb' : 'pwaHideAt';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var isHome = /(^|\/)(index\.html)?$/i.test(location.pathname);
   if (standalone) { ls(K_INST, '1'); return; }            /* app ouverte en mode application = installée */
   if (ls(K_INST)) return;                                 /* déjà installée : on ne l'affiche plus jamais */
-  if (!isAdmin && !isHome) return;                        /* la bulle n'apparaît que sur la page d'accueil (et sur l'admin pour l'app admin) */
+  if (!isAdmin && !isArb && !isHome) return;              /* la bulle n'apparaît que sur la page d'accueil, l'admin et le logiciel des arbitres */
   var hideAt = parseInt(ls(K_HIDE) || '0', 10);
   if (hideAt && Date.now() - hideAt < DELAY) return;      /* croix cliquée il y a moins de 15 jours */
 
   var deferred = null;
-  var label = isAdmin ? "Installer l'admin" : "Installer l'application";
+  var label = isAdmin ? "Installer l'admin" : isArb ? "Installer l'app Arbitres" : "Installer l'application";
 
   function bar(html, onclick) {
     if (document.getElementById('pwaBar')) return;

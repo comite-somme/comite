@@ -13,10 +13,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 /* Données hors ligne : sur le site public, Firestore garde une copie locale (IndexedDB) des contenus déjà consultés.
-   L'admin reste en mode normal pour toujours travailler sur des données à jour. */
+   L'admin et le logiciel des arbitres restent en mode normal pour toujours travailler sur des données à jour. */
 let _db;
 try {
-  _db = /admin(\.html)?\/?$/i.test(location.pathname)
+  _db = /(admin|arbitre)(\.html)?\/?$/i.test(location.pathname)
     ? getFirestore(app)
     : initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 } catch (e) { _db = getFirestore(app); }
