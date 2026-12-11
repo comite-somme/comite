@@ -325,27 +325,16 @@ function showReply() {
   const det = [g('r'), g('ti'), g('d') && longDate(g('d')), g('l') && 'Lieu : ' + g('l'), g('h') && 'Heure : ' + g('h'), arriveeOf(g('h')) && 'Arrivée sur place : ' + arriveeOf(g('h')) + ' (1 h avant le début)'].filter(Boolean);
   let last = ''; try { last = localStorage.getItem(key) || ''; } catch {}
   const L = { accepte: 'Vous avez accepté cette désignation. Merci !', refuse: 'Vous avez refusé cette désignation. Le comité va trouver un remplaçant.' };
-  /* « Ma journée » : on garde la désignation acceptée sur l'appareil pour la page ma-journee.html (utilisable sans réseau) */
-  const saveJour = ok => { try { const id = eid + ':' + aid; let l = JSON.parse(localStorage.getItem('mjours') || '[]').filter(x => x.id !== id);
-    if (ok && g('d')) l.push({ id, ti: g('ti'), d: g('d'), l: g('l'), h: g('h'), r: g('r'), ad: g('ad'), cn: g('cn'), ct: g('ct'), n: g('n') });
-    localStorage.setItem('mjours', JSON.stringify(l.slice(-30))); } catch {} };
-  const jour = () => { const ad = g('ad'), cn = g('cn'), ct = g('ct'), hp = new URLSearchParams(RQ); hp.delete('t');
-    const b = 'display:block;text-align:center;text-decoration:none;margin:.4rem 0';
-    return `<div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid #ddd;text-align:left"><h2 style="font-size:1.1rem;margin:0 0 .4rem">Ma journée</h2>
-    ${ad ? `<a class="btn" style="${b}" href="${esc(mapsUrl(ad))}" target="_blank" rel="noopener">📍 Itinéraire (Google Maps)</a><a class="btn" style="${b}" href="${esc(wazeUrl(ad))}" target="_blank" rel="noopener">🚗 Itinéraire (Waze)</a>` : ''}
-    ${cn || ct ? `<p style="margin:.6rem 0"><b>Contact sur place</b><br>${esc(cn)}${cn && ct ? ' · ' : ''}${ct ? `<a href="tel:${esc(ct.replace(/[^\d+]/g, ''))}">${esc(ct)}</a>` : ''}</p>` : ''}
-    <a class="btn" style="${b}" href="ma-journee.html#${esc(hp.toString())}">📱 Ouvrir « Ma journée » (disponible sans connexion)</a></div>`; };
   const draw2 = (msg, err) => { $('#rbox').innerHTML = `<img src="${esc(logo)}" alt=""><h1>Votre désignation</h1><p class="sub">${g('n') ? 'Bonjour ' + esc(g('n')) + ', voici' : 'Voici'} votre désignation :</p>
     <ul class="det">${det.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${msg ? `<div class="${err ? 'lerr' : 'done'}" role="status">${esc(msg)}</div>` : ''}
     <button class="btn ok" data-r="accepte">✅ J’accepte</button><button class="btn no" data-r="refuse">❌ Je refuse</button>
     ${msg && !err ? '<p class="sub" style="margin:.4rem 0 0">Vous pouvez changer votre réponse en touchant l’autre bouton.</p>' : ''}
-    ${last === 'accepte' && !err ? jour() : ''}`; };
-  if (last === 'accepte') saveJour(true);
+    `; };
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch {}
   draw2(L[last] || '');
   $('#rbox').onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; const statut = b.dataset.r;
-    await busy(b, async () => { try { await addDoc(collection(db, 'reponses'), { eid, aid, tok, statut, at: Date.now() }); try { localStorage.setItem(key, statut); } catch {} last = statut; saveJour(statut === 'accepte'); draw2(L[statut]); }
+    await busy(b, async () => { try { await addDoc(collection(db, 'reponses'), { eid, aid, tok, statut, at: Date.now() }); try { localStorage.setItem(key, statut); } catch {} last = statut; draw2(L[statut]); }
       catch { draw2('Votre réponse n’a pas pu être envoyée. Vérifiez votre connexion et réessayez, ou appelez le comité.', true); } }); };
 }
 
@@ -637,7 +626,7 @@ function ouvrir(id) {
       <label for="d-cn">Contact sur place : nom (vide = responsable du club organisateur)</label><input id="d-cn" type="text" value="${esc((before && before.contactNom) || '')}" placeholder="${esc((contactOf(ev, {}) || {}).nom || '')}">
       <label for="d-ct">Contact sur place : téléphone</label><input id="d-ct" type="tel" value="${esc((before && before.contactTel) || '')}" placeholder="${esc((contactOf(ev, {}) || {}).tel || '')}">
       <label for="d-nt">Note interne</label><textarea id="d-nt" rows="2">${esc((before && before.note) || '')}</textarea></details>`}</div>
-  <div class="dfoot"><button type="button" class="btn" id="d-print">🖨 Convocation</button><button type="button" class="btn" id="d-grp">📋 Message groupé</button><button type="button" class="btn" data-x>Fermer</button>${ro ? '' : '<button type="button" class="btn pri" id="d-ok">Enregistrer</button>'}</div>`;
+  <div class="dfoot"><button type="button" class="btn" id="d-print">📄 Convocation (PDF)</button><button type="button" class="btn" id="d-grp">📋 Message groupé</button><button type="button" class="btn" data-x>Fermer</button>${ro ? '' : '<button type="button" class="btn pri" id="d-ok">Enregistrer</button>'}</div>`;
   const drawH = () => { const n = act().length, q = need(), full = q > 0 && n >= q, w = warnsFor(ev, cur.list);
     $('#zh').innerHTML = `<div class="prog ${full ? 'full' : ''}"><b>${n}${q > 0 ? ' / ' + q : ''}</b> arbitre${n > 1 ? 's' : ''} désigné${n > 1 ? 's' : ''}${q > 0 ? ` sur ${q} nécessaire${q > 1 ? 's' : ''}` : ''}${niveauOf(ev) ? ' · niveau ' + RANGS[niveauOf(ev)] + ' minimum' : ''}${nbEq() ? ' · ' + nbEq() + ' équipes' : ' · équipes non renseignées'}${full ? ' ✓' : ''}${w.map(t => `<p class="warn">⚠ ${esc(t)}</p>`).join('')}</div>`; };
   const seg = (i, k, opts, val, cls) => `<div class="seg ${cls || ''}">${opts.map(([v, n]) => `<button type="button" data-sg="${i}:${k}:${v}" data-v="${v}" aria-pressed="${v === val}" ${ro ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
@@ -674,16 +663,48 @@ function ouvrir(id) {
     if (canal === 'wa') { const l = document.createElement('a'); l.href = 'https://wa.me/' + to + '?text=' + enc(body); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
     else location.href = canal === 'sms' ? 'sms:+' + to + '?&body=' + enc(body) : 'mailto:' + enc(to) + '?subject=' + enc(`Désignation arbitre — ${ev.titre} (${frDate(ev.date)})`) + '&body=' + enc(body);
     toast('Désignation enregistrée · message prêt pour ' + a.nom + ' : appuyez sur Envoyer'); };
-  const convoc = () => {
-    const w = window.open('', '_blank'); if (!w) return toast('Autorisez les fenêtres pop-up pour imprimer.', 1);
-    const rows = act().map(a => { const m = S.arbs.find(x => x._id === a.id) || {}; return `<tr><td>${esc(a.nom)}</td><td>${esc(ROLE_LONG[a.role] || '')}</td><td>${esc(m.tel || '')}</td><td>${esc(m.email || '')}</td><td>${esc(DSTAT[a.statut] || '')}</td></tr>`; }).join('');
-    const note = ($('#d-nt') || {}).value || (before && before.note) || '';
-    w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Convocation — ${esc(ev.titre || '')}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:2cm;color:#111}h1{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#0a2342;margin:0 0 1.2rem;border-bottom:3px solid #c9a84c;padding-bottom:.4rem}h2{font-size:24px;margin:0 0 .3rem;color:#0a2342}dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:1rem 0 1.5rem}dt{color:#555}dd{margin:0;font-weight:600}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:.5rem;text-align:left}th{background:#0a2342;color:#fff}p.f{margin-top:2.5rem;color:#555;font-size:13px}</style></head><body>
-    <h1>Comité départemental de la Somme — Désignation des arbitres</h1><h2>${esc(ev.titre || 'Compétition')}</h2>
-    <dl><dt>Date</dt><dd>${esc(longDate(ev.date))}</dd>${ev.lieu ? `<dt>Lieu</dt><dd>${esc(ev.lieu)}</dd>` : ''}${ev.heure ? `<dt>Heure</dt><dd>${esc(ev.heure)}</dd>` : ''}${arriveeOf(ev.heure) ? `<dt>Arrivée sur place</dt><dd>${esc(arriveeOf(ev.heure))} (1 h avant le début)</dd>` : ''}${nbEq() ? `<dt>Équipes attendues</dt><dd>${nbEq()}</dd>` : ''}${(() => { const c = contactOf(ev, ctDlg()); return c && (c.nom || c.tel) ? `<dt>Contact sur place</dt><dd>${esc([c.nom, c.tel].filter(Boolean).join(' — '))}</dd>` : ''; })()}</dl>
-    <table><thead><tr><th>Arbitre</th><th>Rôle</th><th>Téléphone</th><th>Email</th><th>Réponse</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Aucun arbitre désigné</td></tr>'}</tbody></table>
-    ${note ? `<p class="f"><b>Note :</b> ${esc(note)}</p>` : ''}<p class="f">Document édité le ${esc(frDate(today))}.</p></body></html>`);
-    w.document.close(); w.focus(); setTimeout(() => w.print(), 300); };
+  const loadPdfLib = () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable ? Promise.resolve() : new Promise((ok, ko) => {
+    const add = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Générateur PDF indisponible (connexion ?)')); document.head.append(sc); });
+    add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(() => add('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')).then(ok, ko); });
+  const loadLogo = () => new Promise(res => { const src = (document.querySelector('.brand img') || {}).src; if (!src) return res(null);
+    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  const convoc = async () => {
+    toast('Préparation de la convocation PDF…');
+    let logo; try { await loadPdfLib(); logo = await loadLogo(); } catch (e) { return toast(e.message, 1); }
+    try {
+      const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = doc.internal.pageSize.getWidth(), M = 18, NAVY = [10, 35, 66], GOLD = [201, 168, 76];
+      let y = M;
+      /* En-tête : logo du comité + intitulé */
+      if (logo) { const lh = 26, lw = lh * logo.naturalWidth / logo.naturalHeight, c = document.createElement('canvas'); c.width = logo.naturalWidth; c.height = logo.naturalHeight; c.getContext('2d').drawImage(logo, 0, 0);
+        doc.addImage(c.toDataURL('image/png'), 'PNG', M, y, lw, lh); var tx = M + lw + 6; } else var tx = M;
+      doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+      doc.text(doc.splitTextToSize('COMITÉ DÉPARTEMENTAL DE LA SOMME', W - M - tx), tx, y + 8);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
+      doc.text('Désignation des arbitres — Convocation', tx, y + 14);
+      y += 30; doc.setDrawColor(...GOLD); doc.setLineWidth(1); doc.line(M, y, W - M, y); y += 10;
+      /* Titre de la compétition */
+      doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+      const tl = doc.splitTextToSize(ev.titre || 'Compétition', W - 2 * M); doc.text(tl, M, y); y += tl.length * 8 + 2;
+      /* Détails */
+      const c = contactOf(ev, ctDlg()), det = [['Date', longDate(ev.date)], ev.lieu && ['Lieu', ev.lieu], ev.heure && ['Heure', ev.heure],
+        arriveeOf(ev.heure) && ['Arrivée sur place', arriveeOf(ev.heure) + ' (1 h avant le début)'], nbEq() && ['Équipes attendues', String(nbEq())],
+        c && (c.nom || c.tel) && ['Contact sur place', [c.nom, c.tel].filter(Boolean).join(' — ')]].filter(Boolean);
+      doc.setFontSize(11);
+      det.forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.setTextColor(90); doc.text(k, M, y);
+        doc.setFont('helvetica', 'bold'); doc.setTextColor(17); const vl = doc.splitTextToSize(String(v), W - M - 62); doc.text(vl, 62, y); y += vl.length * 5.5 + 1; });
+      y += 4;
+      /* Tableau des arbitres */
+      const rows = act().map(a => { const m = S.arbs.find(x => x._id === a.id) || {}; return [a.nom || '', ROLE_LONG[a.role] || '', m.tel || '', m.email || '', DSTAT[a.statut] || '']; });
+      doc.autoTable({ startY: y, margin: { left: M, right: M, bottom: 20 }, head: [['Arbitre', 'Rôle', 'Téléphone', 'Email', 'Réponse']], body: rows.length ? rows : [[{ content: 'Aucun arbitre désigné', colSpan: 5 }]],
+        styles: { font: 'helvetica', fontSize: 9.5, cellPadding: 2.5, lineColor: [204, 204, 204], lineWidth: 0.2 }, headStyles: { fillColor: NAVY, textColor: 255 } });
+      y = doc.lastAutoTable.finalY + 10;
+      const note = ($('#d-nt') || {}).value || (before && before.note) || '';
+      doc.setFontSize(10); doc.setTextColor(90);
+      if (note) { const nl = doc.splitTextToSize('Note : ' + note, W - 2 * M); if (y + nl.length * 5 > 275) { doc.addPage(); y = M; } doc.text(nl, M, y); y += nl.length * 5 + 6; }
+      if (y > 280) { doc.addPage(); y = M; } doc.setFontSize(9); doc.text('Document édité le ' + frDate(today) + '.', M, y);
+      const nom = ('convocation-' + (ev.titre || 'competition') + '-' + (ev.date || today)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+      doc.save(nom + '.pdf'); toast('Convocation PDF téléchargée ✅');
+    } catch (e) { toast('Échec de la création du PDF : ' + e.message, 1); } };
   const groupe = () => { if (!act().length) return toast('Aucun arbitre désigné.', 1);
     const body = `Bonjour,\n\nVoici l’équipe d’arbitrage pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${arrLine(ev)}${nbEq() ? '\n• Équipes attendues : ' + nbEq() : ''}${itinLine(ev)}${contactLine(ev, ctDlg())}\n\n${act().map(a => '• ' + a.nom + ' — ' + (ROLE_LONG[a.role] || '')).join('\n')}\n\nCordialement,\nComité Départemental 80`;
     navigator.clipboard.writeText(body).then(() => toast('Message groupé copié : collez-le dans votre groupe WhatsApp ou un email'), () => toast('Copie impossible sur ce navigateur', 1)); };
