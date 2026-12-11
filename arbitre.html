@@ -308,6 +308,11 @@ function contactOf(ev, ov) {
   const c = clubOf(ev); if (!c) return null;
   return { nom: t(c.president), tel: (!EXIGER_ACCORD || c.consentement) ? t(c.tel) : '' };
 }
+/* Les arbitres doivent être sur place 1 h avant le début (concours à 9h → 8h) */
+const arriveeOf = h => { const m = /(\d{1,2})\s*(h|:)\s*(\d{2})?/i.exec(String(h || '')); if (!m) return '';
+  const t = ((+m[1]) * 60 + (+(m[3] || 0)) - 60 + 1440) % 1440, H = Math.floor(t / 60), M = String(t % 60).padStart(2, '0');
+  return m[2] === ':' ? String(H).padStart(2, '0') + ':' + M : H + 'h' + (m[3] ? M : ''); };
+const arrLine = ev => { const a = arriveeOf(ev.heure); return a ? '\n• Arrivée sur place : ' + a + ' (1 h avant le début)' : ''; };
 const itinLine = ev => { const d = destOf(ev); return d ? '\n• Itinéraire : ' + mapsUrl(d) : ''; };
 const contactLine = (ev, ov) => { const c = contactOf(ev, ov); return c && (c.nom || c.tel) ? '\n• Contact sur place : ' + [c.nom, c.tel].filter(Boolean).join(' — ') : ''; };
 
@@ -317,7 +322,7 @@ const REPLY = RQ.has('e') && RQ.has('a') && RQ.has('t');
 function showReply() {
   $('#login').hidden = true; $('#app').hidden = true; $('#reply').hidden = false;
   const g = k => RQ.get(k) || '', eid = g('e'), aid = g('a'), tok = g('t'), key = 'rep:' + eid + ':' + aid + ':' + tok, logo = $('#login img').src;
-  const det = [g('r'), g('ti'), g('d') && longDate(g('d')), g('l') && 'Lieu : ' + g('l'), g('h') && 'Heure : ' + g('h')].filter(Boolean);
+  const det = [g('r'), g('ti'), g('d') && longDate(g('d')), g('l') && 'Lieu : ' + g('l'), g('h') && 'Heure : ' + g('h'), arriveeOf(g('h')) && 'Arrivée sur place : ' + arriveeOf(g('h')) + ' (1 h avant le début)'].filter(Boolean);
   let last = ''; try { last = localStorage.getItem(key) || ''; } catch {}
   const L = { accepte: 'Vous avez accepté cette désignation. Merci !', refuse: 'Vous avez refusé cette désignation. Le comité va trouver un remplaçant.' };
   /* « Ma journée » : on garde la désignation acceptée sur l'appareil pour la page ma-journee.html (utilisable sans réseau) */
@@ -452,7 +457,7 @@ function vTodo() {
   const up = S.events.filter(e => e.date >= today), I = up.map(e => [e, info(e)]);
   const k = { vide: I.filter(([, i]) => i.st === 'vide').length, partiel: I.filter(([, i]) => i.st === 'partiel').length, conf: I.filter(([, i]) => i.st === 'confirmer').length, ok: I.filter(([, i]) => i.st === 'complet').length, prev: I.reduce((n, [, i]) => n + i.aPrev.length, 0), rel: I.reduce((n, [, i]) => n + i.aRel.length, 0), urg: I.filter(([, i]) => i.urg).length };
   const list = up.filter(aTraiter).sort((a, b) => (info(b).urg - info(a).urg) || a.date.localeCompare(b.date));
-  const manque = up.filter(e => info(e).open && requisOf(e, S.des[e._id]) > 0).length;
+  const manque = up.filter(e => info(e).open && requisOf(e, S.des[e._id]) > 0).length, nett = aNettoyer().reduce((n, g) => n + g.items.length, 0);
   $('#main').innerHTML = `<div class="hello"><h2>${S.me.nom ? 'Bonjour ' + esc(S.me.nom) : 'Bonjour'}</h2>
     <p>${list.length || S.rep.length ? `Voici ce qu’il reste à faire : <b>${list.length}</b> concours à traiter${S.rep.length ? ` et <b>${S.rep.length}</b> réponse${S.rep.length > 1 ? 's' : ''} d’arbitre à valider` : ''}.` : 'Tout est à jour : aucun concours ne demande d’action. 👌'}</p></div>
   <div class="kpis"><div class="kpi r"><b>${k.vide + k.partiel}</b><span>concours à pourvoir ou incomplets</span></div><div class="kpi b"><b>${k.prev}</b><span>arbitres à prévenir</span></div>
@@ -460,7 +465,7 @@ function vTodo() {
   ${S.rep.length ? `<div class="card"><h3>📩 ${S.rep.length} réponse${S.rep.length > 1 ? 's' : ''} d’arbitre à valider</h3>${S.rep.map(r => { const ev = evById(r.eid), a = (((S.des[r.eid] || {}).arbitres) || []).find(x => x.id === r.aid && x.tok === r.tok);
     return `<div class="rep"><div><b>${esc(a ? a.nom : 'Réponse inconnue')} ${r.statut === 'accepte' ? 'accepte ✅' : 'refuse ❌'}</b><br><small>${esc(ev ? (ev.titre || '') + ' · ' + frDate(ev.date) : 'concours introuvable')}${a ? '' : ' · lien non reconnu, à ignorer'}</small></div>
     <div class="send">${a ? `<button class="btn pri sm wr" data-a="rap" data-id="${esc(r._id)}">Appliquer</button>` : ''}<button class="btn sm wr" data-a="rig" data-id="${esc(r._id)}">Ignorer</button></div></div>`; }).join('')}</div>` : ''}
-  <div class="bar2"><h3 class="sec" style="margin:0;flex:1">Concours à traiter</h3>${manque && !S.ro ? `<button class="btn or" data-a="autoall">✨ Proposer des arbitres partout (${manque})</button>` : ''}</div>
+  <div class="bar2"><h3 class="sec" style="margin:0;flex:1">Concours à traiter</h3>${nett && !S.ro ? `<button class="btn wr" data-a="nettoyer" title="Retirer les arbitres proposés mais jamais prévenus">🧹 Retirer des désignations (${nett})</button>` : ''}${manque && !S.ro ? `<button class="btn or" data-a="autoall">✨ Proposer des arbitres partout (${manque})</button>` : ''}</div>
   ${list.length ? list.map(card).join('') : '<p class="empty">Rien à signaler pour le moment.</p>'}`;
 }
 
@@ -562,7 +567,7 @@ async function autoUn(ev) {
   const need = requisOf(ev, before) - actifs(before).length; if (need <= 0) return 0;
   const c = candidats(ev, taken).slice(0, need); if (!c.length) return 0;
   const hasP = actifs(before).some(a => a.role === 'principal');
-  const add = c.map((x, i) => ({ id: x.m._id, nom: x.m.nom, role: (!hasP && i === 0) ? 'principal' : 'arbitre', statut: 'propose', tok: newTok() }));
+  const add = c.map((x, i) => ({ id: x.m._id, nom: x.m.nom, role: (!hasP && i === 0) ? 'principal' : 'arbitre', statut: 'propose', tok: newTok(), auto: true }));
   await ecrire(ev, [...((before && before.arbitres) || []), ...add]); return add.length;
 }
 async function autoTout() {
@@ -571,6 +576,32 @@ async function autoTout() {
   if (!confirm(`Proposer des arbitres pour ${l.length} concours ?\n\nLe logiciel choisit d’abord les arbitres du club organisateur, puis ceux du même secteur, puis les moins sollicités. Chaque désignation reste « À confirmer » : rien n’est envoyé aux arbitres tant que vous ne les prévenez pas.`)) return;
   let ok = 0, ko = 0; for (const ev of l) { try { (await autoUn(ev)) ? ok++ : ko++; } catch (e) { ko++; } }
   draw(); toast(ok + ' concours complété' + (ok > 1 ? 's' : '') + (ko ? ' · ' + ko + ' sans arbitre disponible' : ''), ko && !ok);
+}
+/* ===== Nettoyage : retirer les arbitres « proposés » jamais prévenus (dont ceux choisis automatiquement) ===== */
+const aNettoyer = () => S.events.filter(e => e.date >= today).map(ev => ({ ev, items: (((S.des[ev._id] || {}).arbitres) || []).filter(a => a.statut === 'propose' && !a.envoye) })).filter(g => g.items.length);
+function nettoyer() {
+  if (S.ro) return;
+  const G = aNettoyer(), dlg = $('#dlg'), nbAuto = G.reduce((n, g) => n + g.items.filter(a => a.auto).length, 0);
+  if (!G.length) return toast('Rien à retirer : aucun arbitre « à confirmer » et jamais prévenu.');
+  dlg.innerHTML = `<div class="dh"><div><h2>Retirer des désignations</h2><p>Arbitres proposés (« À confirmer ») que vous n’avez jamais prévenus.</p></div><button type="button" data-x aria-label="Fermer">✕</button></div>
+  <div class="dbody"><p class="info">Le logiciel ne sait pas toujours dire quelles désignations il a faites seul : <b>décochez celles que vous voulez garder</b>. Les arbitres déjà prévenus, qui ont accepté ou refusé ne sont jamais touchés.</p>
+  <div class="bar2"><button type="button" class="btn sm" data-sel="all">Tout cocher</button><button type="button" class="btn sm" data-sel="none">Tout décocher</button>${nbAuto ? `<button type="button" class="btn sm" data-sel="auto">Seulement les automatiques (${nbAuto})</button>` : ''}</div>
+  ${G.map((g, gi) => `<h4 class="cg">${esc(frDate(g.ev.date))} — ${esc(g.ev.titre || 'Compétition')} <small>(${g.items.length})</small></h4>${g.items.map(a => `<label style="display:flex;gap:.6rem;align-items:center;margin:.25rem 0"><input type="checkbox" data-n="${gi}:${esc(a.id)}"${a.auto || !nbAuto ? ' checked' : ''} style="width:auto"> <span>${esc(a.nom)} <small>(${esc(ROLE_LONG[a.role] || a.role)})${a.auto ? ' · choisi automatiquement' : ''}</small></span></label>`).join('')}`).join('')}</div>
+  <div class="dfoot"><button type="button" class="btn" data-x>Annuler</button><button type="button" class="btn pri" id="n-ok"></button></div>`;
+  const sp = v => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }, boxes = () => [...dlg.querySelectorAll('[data-n]')], count = () => boxes().filter(b => b.checked).length;
+  const maj = () => { const n = count(), b = $('#n-ok'); b.textContent = n ? `Retirer la sélection (${n})` : 'Rien de coché'; b.disabled = !n; };
+  dlg.oninput = maj;
+  dlg.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) return dlg.close();
+    if (b.dataset.sel) { boxes().forEach(c => { const [gi, aid] = sp(c.dataset.n); const a = G[+gi].items.find(x => x.id === aid); c.checked = b.dataset.sel === 'all' || (b.dataset.sel === 'auto' && !!(a && a.auto)); }); return maj(); }
+    if (b.id !== 'n-ok') return;
+    const sel = boxes().filter(c => c.checked).map(c => sp(c.dataset.n)), n = sel.length, nc = new Set(sel.map(x => x[0])).size;
+    if (!n || !confirm(`Retirer ${n} arbitre${n > 1 ? 's' : ''} de ${nc} concours ?\n\nRien n’a été envoyé à ces arbitres. Le journal garde la trace des retraits.`)) return;
+    await busy(b, async () => { let ok = 0;
+      try { for (const gi of new Set(sel.map(x => x[0]))) { const g = G[+gi], ids = new Set(sel.filter(x => x[0] === gi).map(x => x[1]));
+          await ecrire(g.ev, (((S.des[g.ev._id] || {}).arbitres) || []).filter(a => !(ids.has(a.id) && a.statut === 'propose' && !a.envoye))); ok += ids.size; }
+        dlg.close(); draw(); toast(ok + ' arbitre' + (ok > 1 ? 's retirés' : ' retiré')); }
+      catch (er) { draw(); toast('Échec après ' + ok + ' retrait(s) : ' + er.message, 1); } }); };
+  dlg.showModal(); maj();
 }
 async function appliquerRep(id) {
   const r = S.rep.find(x => x._id === id), before = r && S.des[r.eid], ev = r && evById(r.eid); if (!before || !ev) return toast('Concours ou désignation introuvable.', 1);
@@ -584,7 +615,7 @@ async function appliquerRep(id) {
 function lienRep(ev, a) { const q = new URLSearchParams({ e: ev._id, a: a.id, t: a.tok, n: a.nom || '', ti: ev.titre || '', d: ev.date || '', l: ev.lieu || '', h: ev.heure || '', r: ROLE_LONG[a.role] || '' });
   const dst = destOf(ev), ct = contactOf(ev); if (dst) q.set('ad', dst); if (ct && ct.nom) q.set('cn', ct.nom); if (ct && ct.tel) q.set('ct', ct.tel);
   return location.origin + location.pathname.replace(/[^/]*$/, '') + 'arbitre.html#' + q.toString(); }
-const msgInd = (ev, a, eq) => `Bonjour,\n\nVous êtes désigné(e) (${(ROLE_LONG[a.role] || '').toLowerCase()}) pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${eq ? '\n• Équipes attendues : ' + eq : ''}${itinLine(ev)}${contactLine(ev)}\n\nMerci de répondre en un clic (accepter / refuser) :\n${lienRep(ev, a)}\n\nComité Départemental 80`;
+const msgInd = (ev, a, eq) => `Bonjour,\n\nVous êtes désigné(e) (${(ROLE_LONG[a.role] || '').toLowerCase()}) pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${arrLine(ev)}${eq ? '\n• Équipes attendues : ' + eq : ''}${itinLine(ev)}${contactLine(ev)}\n\nMerci de répondre en un clic (accepter / refuser) :\n${lienRep(ev, a)}\n\nComité Départemental 80`;
 
 function ouvrir(id) {
   const ev = evById(id); if (!ev) return;
@@ -625,9 +656,9 @@ function ouvrir(id) {
     const one = x => `<button type="button" class="cand ${!x.bad && x.prio === 0 ? 'club' : ''} ${!x.bad && x.prio === 1 ? 'sect' : ''} ${x.bad ? 'no' : ''}" data-add="${esc(x.m._id)}"><b>${!x.bad && x.prio === 0 ? '★ ' : ''}${esc(x.m.nom)}</b><small>${x.ind ? 'Indisponible' + (x.ind.motif ? ' (' + esc(x.ind.motif) + ')' : '') : x.pris ? 'Déjà pris ce jour' : x.low ? 'Niveau insuffisant' : [x.prio === 0 ? 'Club organisateur' : x.prio === 1 ? 'Même secteur' : '', x.m.role, x.m.club, x.n + ' désignation' + (x.n > 1 ? 's' : '') + ' cette saison'].filter(Boolean).map(esc).join(' · ')}</small></button>`;
     const grp = [[0, 'Arbitres du club organisateur' + (ev.club ? ' — ' + ev.club : '')], [1, 'Arbitres du même secteur'], [2, 'Autres arbitres']].map(([p, t]) => [t, l.filter(x => !x.bad && x.prio === p)]).concat([['Indisponibles ou non éligibles', l.filter(x => x.bad)]]).filter(([, a]) => a.length);
     $('#zc').innerHTML = grp.length ? grp.map(([t, a]) => (grp.length > 1 ? `<h4 class="cg">${esc(t)} <small>(${a.length})</small></h4>` : '') + `<div class="cands">${a.map(one).join('')}</div>`).join('') : '<p class="empty">Aucun arbitre ne correspond.</p>'; };
-  const add = m => cur.list.push({ id: m._id, nom: m.nom, role: act().some(a => a.role === 'principal') ? 'arbitre' : 'principal', statut: 'propose', tok: newTok() });
+  const add = (m, auto) => cur.list.push({ id: m._id, nom: m.nom, role: act().some(a => a.role === 'principal') ? 'arbitre' : 'principal', statut: 'propose', tok: newTok(), ...(auto ? { auto: true } : {}) });
   const sauver = async (garder, btn) => {
-    const list = cur.list.map(a => ({ id: a.id, nom: a.nom, role: a.role, statut: a.statut, tok: a.tok || newTok(), envoye: a.envoye || null, presence: a.presence || '' }));
+    const list = cur.list.map(a => ({ id: a.id, nom: a.nom, role: a.role, statut: a.statut, tok: a.tok || newTok(), envoye: a.envoye || null, presence: a.presence || '', ...(a.auto ? { auto: true } : {}) }));
     if (!before && !list.length) { toast('Ajoutez au moins un arbitre.', 1); return false; }
     let ok = false;
     await busy(btn, async () => { try {
@@ -649,12 +680,12 @@ function ouvrir(id) {
     const note = ($('#d-nt') || {}).value || (before && before.note) || '';
     w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Convocation — ${esc(ev.titre || '')}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:2cm;color:#111}h1{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#0a2342;margin:0 0 1.2rem;border-bottom:3px solid #c9a84c;padding-bottom:.4rem}h2{font-size:24px;margin:0 0 .3rem;color:#0a2342}dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:1rem 0 1.5rem}dt{color:#555}dd{margin:0;font-weight:600}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:.5rem;text-align:left}th{background:#0a2342;color:#fff}p.f{margin-top:2.5rem;color:#555;font-size:13px}</style></head><body>
     <h1>Comité départemental de la Somme — Désignation des arbitres</h1><h2>${esc(ev.titre || 'Compétition')}</h2>
-    <dl><dt>Date</dt><dd>${esc(longDate(ev.date))}</dd>${ev.lieu ? `<dt>Lieu</dt><dd>${esc(ev.lieu)}</dd>` : ''}${ev.heure ? `<dt>Heure</dt><dd>${esc(ev.heure)}</dd>` : ''}${nbEq() ? `<dt>Équipes attendues</dt><dd>${nbEq()}</dd>` : ''}${destOf(ev) ? `<dt>Itinéraire</dt><dd><a href="${esc(mapsUrl(destOf(ev)))}">Ouvrir dans Google Maps</a><br><small style="font-weight:400">${esc(destOf(ev))}</small></dd>` : ''}${(() => { const c = contactOf(ev, ctDlg()); return c && (c.nom || c.tel) ? `<dt>Contact sur place</dt><dd>${esc([c.nom, c.tel].filter(Boolean).join(' — '))}</dd>` : ''; })()}</dl>
+    <dl><dt>Date</dt><dd>${esc(longDate(ev.date))}</dd>${ev.lieu ? `<dt>Lieu</dt><dd>${esc(ev.lieu)}</dd>` : ''}${ev.heure ? `<dt>Heure</dt><dd>${esc(ev.heure)}</dd>` : ''}${arriveeOf(ev.heure) ? `<dt>Arrivée sur place</dt><dd>${esc(arriveeOf(ev.heure))} (1 h avant le début)</dd>` : ''}${nbEq() ? `<dt>Équipes attendues</dt><dd>${nbEq()}</dd>` : ''}${(() => { const c = contactOf(ev, ctDlg()); return c && (c.nom || c.tel) ? `<dt>Contact sur place</dt><dd>${esc([c.nom, c.tel].filter(Boolean).join(' — '))}</dd>` : ''; })()}</dl>
     <table><thead><tr><th>Arbitre</th><th>Rôle</th><th>Téléphone</th><th>Email</th><th>Réponse</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Aucun arbitre désigné</td></tr>'}</tbody></table>
     ${note ? `<p class="f"><b>Note :</b> ${esc(note)}</p>` : ''}<p class="f">Document édité le ${esc(frDate(today))}.</p></body></html>`);
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300); };
   const groupe = () => { if (!act().length) return toast('Aucun arbitre désigné.', 1);
-    const body = `Bonjour,\n\nVoici l’équipe d’arbitrage pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${nbEq() ? '\n• Équipes attendues : ' + nbEq() : ''}${itinLine(ev)}${contactLine(ev, ctDlg())}\n\n${act().map(a => '• ' + a.nom + ' — ' + (ROLE_LONG[a.role] || '')).join('\n')}\n\nCordialement,\nComité Départemental 80`;
+    const body = `Bonjour,\n\nVoici l’équipe d’arbitrage pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${arrLine(ev)}${nbEq() ? '\n• Équipes attendues : ' + nbEq() : ''}${itinLine(ev)}${contactLine(ev, ctDlg())}\n\n${act().map(a => '• ' + a.nom + ' — ' + (ROLE_LONG[a.role] || '')).join('\n')}\n\nCordialement,\nComité Départemental 80`;
     navigator.clipboard.writeText(body).then(() => toast('Message groupé copié : collez-le dans votre groupe WhatsApp ou un email'), () => toast('Copie impossible sur ce navigateur', 1)); };
   dlg.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
     if (D.x !== undefined) return dlg.close();
@@ -666,9 +697,9 @@ function ouvrir(id) {
     else if (D.send) { const [i, c] = D.send.split(':'); envoyer(+i, c); }
     else if (D.cp !== undefined) { const a = cur.list[+D.cp]; if (!a.tok) a.tok = newTok(); if (!await sauver(true)) return; navigator.clipboard.writeText(msgInd(ev, a, nbEq())).then(() => toast('Message et lien copiés : collez-les dans WhatsApp, SMS ou un email'), () => toast('Copie impossible sur ce navigateur', 1)); }
     else if (D.rp !== undefined) { const old = cur.list[+D.rp], c = candidats(ev, new Set(cur.list.map(a => a.id)))[0]; if (!c) return toast('Aucun arbitre disponible pour le remplacer ce jour-là.', 1);
-      const wasP = old.role === 'principal'; if (wasP) old.role = 'arbitre'; cur.list.push({ id: c.m._id, nom: c.m.nom, role: wasP ? 'principal' : old.role, statut: 'propose', tok: newTok() }); drawL(); toast(c.m.nom + ' proposé en remplacement : enregistrez puis prévenez-le'); }
+      const wasP = old.role === 'principal'; if (wasP) old.role = 'arbitre'; cur.list.push({ id: c.m._id, nom: c.m.nom, role: wasP ? 'principal' : old.role, statut: 'propose', tok: newTok(), auto: true }); drawL(); toast(c.m.nom + ' proposé en remplacement : enregistrez puis prévenez-le'); }
     else if (b.id === 'd-sug') { const n = need() - act().length; if (n <= 0) return toast('Le nombre d’arbitres nécessaire est déjà atteint.'); const c = candidats(ev, new Set(cur.list.map(a => a.id))).slice(0, n);
-      if (!c.length) return toast('Aucun arbitre disponible ce jour-là.', 1); c.forEach(x => add(x.m)); drawL(); toast(c.length + ' arbitre' + (c.length > 1 ? 's' : '') + ' proposé' + (c.length > 1 ? 's' : '') + (c.some(x => x.prio === 0) ? ' (club organisateur en priorité)' : c.some(x => x.prio === 1) ? ' (même secteur en priorité)' : '')); }
+      if (!c.length) return toast('Aucun arbitre disponible ce jour-là.', 1); c.forEach(x => add(x.m, true)); drawL(); toast(c.length + ' arbitre' + (c.length > 1 ? 's' : '') + ' proposé' + (c.length > 1 ? 's' : '') + (c.some(x => x.prio === 0) ? ' (club organisateur en priorité)' : c.some(x => x.prio === 1) ? ' (même secteur en priorité)' : '')); }
     else if (b.id === 'd-ok') sauver(false, b); };
   dlg.oninput = e => { if (e.target.id === 'd-find') { cur.q = e.target.value; drawC(); } else if (e.target.id === 'd-eq' || e.target.id === 'd-rq') drawH(); };
   dlg.showModal(); drawL();
@@ -715,6 +746,7 @@ $('#main').onclick = async e => { const b = e.target.closest('button'); if (!b) 
   if (a === 'des') ouvrir(id);
   else if (a === 'auto') { if (S.ro) return; await busy(b, async () => { try { const ev = evById(id), n = await autoUn(ev); if (!n) return toast('Aucun arbitre disponible ce jour-là.', 1); draw(); toast(n + ' arbitre' + (n > 1 ? 's' : '') + ' proposé' + (n > 1 ? 's' : '') + ' : ouvrez le concours pour les prévenir'); } catch (er) { toast('Échec : ' + er.message, 1); } }); }
   else if (a === 'autoall') autoTout();
+  else if (a === 'nettoyer') nettoyer();
   else if (a === 'rap') busy(b, () => appliquerRep(id).catch(er => toast('Échec : ' + er.message, 1)));
   else if (a === 'rig') { try { await deleteDoc(doc(db, 'reponses', id)); S.rep = S.rep.filter(x => x._id !== id); draw(); } catch (er) { toast('Échec : ' + er.message, 1); } }
   else if (a === 'arbplan') { S.openArb = S.openArb === id ? null : id; vArbitres(); }

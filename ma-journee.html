@@ -46,6 +46,9 @@ a{color:inherit}
   var waze = function (d) { return /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(d) ? 'https://waze.com/ul?ll=' + d + '&navigate=yes' : 'https://waze.com/ul?q=' + encodeURIComponent(d) + '&navigate=yes'; };
   var plans = function (d) { return 'https://maps.apple.com/?daddr=' + encodeURIComponent(d) + '&dirflg=d'; };
 
+  var arrivee = function (h) { var m = /(\d{1,2})\s*(h|:)\s*(\d{2})?/i.exec(String(h || '')); if (!m) return '';
+    var t = ((+m[1]) * 60 + (+(m[3] || 0)) - 60 + 1440) % 1440, H = Math.floor(t / 60), M = ('0' + (t % 60)).slice(-2);
+    return m[2] === ':' ? ('0' + H).slice(-2) + ':' + M : H + 'h' + (m[3] ? M : ''); };
   var list = []; try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
   var q = new URLSearchParams(location.hash.slice(1)), focus = '';
   if (q.get('e') && q.get('d')) {
@@ -61,6 +64,7 @@ a{color:inherit}
     return '<article class="card' + (i === 0 ? ' first' : '') + '"><p class="date">' + esc(longDate(x.d)) + (x.d === today ? ' · aujourd’hui' : '') + '</p><h2>' + esc(x.ti || 'Compétition') + '</h2>' +
       (x.r ? '<div class="row"><b>Votre rôle</b><span>' + esc(x.r) + '</span></div>' : '') +
       (x.h ? '<div class="row"><b>Heure</b><span>' + esc(x.h) + '</span></div>' : '') +
+      (arrivee(x.h) ? '<div class="row"><b>Arrivée</b><span><strong>' + esc(arrivee(x.h)) + '</strong> sur place (1 h avant le début)</span></div>' : '') +
       (x.l ? '<div class="row"><b>Lieu</b><span>' + esc(x.l) + '</span></div>' : '') +
       (x.ad ? '<a class="btn" href="' + esc(IOS ? plans(x.ad) : maps(x.ad)) + '" target="_blank" rel="noopener">📍 Itinéraire ' + (IOS ? '(Plans)' : '(Google Maps)') + '</a><a class="btn alt" href="' + esc(waze(x.ad)) + '" target="_blank" rel="noopener">🚗 Itinéraire (Waze)</a>' : '') +
       (x.cn || x.ct ? '<div class="row"><b>Contact sur place</b><span>' + esc(x.cn) + (x.cn && x.ct ? '<br>' : '') + (x.ct ? '<a class="tel" href="tel:' + esc(tel) + '">' + esc(x.ct) + '</a>' : '') + '</span></div>' : '') +
