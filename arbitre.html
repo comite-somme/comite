@@ -271,6 +271,46 @@ function info(ev) {
 }
 const aTraiter = ev => { const i = info(ev); return ev.date >= today && (i.open || i.st === 'confirmer' || i.w.length || i.mod); };
 
+/* ===== Jour J : itinéraire et contact sur place (repris du site : clubs.html) ===== */
+const EXIGER_ACCORD = true;   /* comme sur clubs.html : le téléphone d'un club n'est donné que s'il a donné son accord */
+function coordonnees(v) {
+  const brut = String(v || '').trim();
+  /* Format copié depuis Google Maps : 50°03'47.4"N 1°38'35.2"E (degrés, minutes, secondes) */
+  const dms = /^\s*(\d{1,3})\s*[°º]\s*(?:(\d{1,2})\s*['’′]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:["”″]|''|’’)?\s*)?)?([NSns])\s*[,;]?\s*(\d{1,3})\s*[°º]\s*(?:(\d{1,2})\s*['’′]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:["”″]|''|’’)?\s*)?)?([EWOewo])\s*$/.exec(brut);
+  if (dms) {
+    const n = s => parseFloat(String(s || '0').replace(',', '.'));
+    let lat = n(dms[1]) + n(dms[2]) / 60 + n(dms[3]) / 3600, lng = n(dms[5]) + n(dms[6]) / 60 + n(dms[7]) / 3600;
+    if (/s/i.test(dms[4])) lat = -lat; if (/[wo]/i.test(dms[8])) lng = -lng;
+    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? lat.toFixed(6) + ',' + lng.toFixed(6) : null;
+  }
+  let x = brut; if (x.includes(';')) x = x.replace(/,/g, '.');   /* « 49,8941 ; 2,2958 » (virgule décimale française) */
+  const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(x);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? lat + ',' + lng : null;
+}
+const clubOf = ev => { const ids = clubIds(ev.club || ev.lieu); return ids.length === 1 ? S.clubs.find(c => c._id === ids[0]) || null : null; };
+/* Destination de la carte : position précise du terrain du club (admin → Clubs → Itinéraire), sinon le lieu du concours */
+function destOf(ev) {
+  const t = v => String(v || '').trim(), c = clubOf(ev), fr = x => /france\s*$/i.test(x) ? x : x + ', France';
+  const L = c ? t(c.itineraire).split(/\n+/).map(t).filter(Boolean).map(l => { const m = /^([^|]+?)\s*\|\s*(.+)$/.exec(l); return m ? { nom: m[1].trim(), precis: m[2].trim() } : { nom: '', precis: l }; }) : [];
+  const pick = L.find(x => x.nom && norm(ev.lieu).includes(norm(x.nom))) || (L.length === 1 ? L[0] : null);
+  if (pick) return coordonnees(pick.precis) || fr(pick.precis);
+  const lieu = t(ev.lieu); if (!lieu) return '';
+  return coordonnees(lieu) || (/\b\d{5}\b/.test(lieu) ? fr(lieu) : lieu + ', Somme, France');
+}
+const mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d) + '&travelmode=driving';
+const wazeUrl = d => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(d) ? 'https://waze.com/ul?ll=' + d + '&navigate=yes' : 'https://waze.com/ul?q=' + encodeURIComponent(d) + '&navigate=yes';
+/* Contact sur place : saisi sur la désignation, sinon le responsable du club organisateur (téléphone seulement avec son accord) */
+function contactOf(ev, ov) {
+  const d = S.des[ev._id] || {}, own = ov || { nom: d.contactNom, tel: d.contactTel }, t = v => String(v || '').trim();
+  if (t(own.nom) || t(own.tel)) return { nom: t(own.nom), tel: t(own.tel) };
+  const c = clubOf(ev); if (!c) return null;
+  return { nom: t(c.president), tel: (!EXIGER_ACCORD || c.consentement) ? t(c.tel) : '' };
+}
+const itinLine = ev => { const d = destOf(ev); return d ? '\n• Itinéraire : ' + mapsUrl(d) : ''; };
+const contactLine = (ev, ov) => { const c = contactOf(ev, ov); return c && (c.nom || c.tel) ? '\n• Contact sur place : ' + [c.nom, c.tel].filter(Boolean).join(' — ') : ''; };
+
 /* ===== Page de réponse de l'arbitre (lien reçu par WhatsApp / SMS / email) : sans connexion ===== */
 const RQ = new URLSearchParams(location.hash.slice(1));
 const REPLY = RQ.has('e') && RQ.has('a') && RQ.has('t');
@@ -280,14 +320,27 @@ function showReply() {
   const det = [g('r'), g('ti'), g('d') && longDate(g('d')), g('l') && 'Lieu : ' + g('l'), g('h') && 'Heure : ' + g('h')].filter(Boolean);
   let last = ''; try { last = localStorage.getItem(key) || ''; } catch {}
   const L = { accepte: 'Vous avez accepté cette désignation. Merci !', refuse: 'Vous avez refusé cette désignation. Le comité va trouver un remplaçant.' };
+  /* « Ma journée » : on garde la désignation acceptée sur l'appareil pour la page ma-journee.html (utilisable sans réseau) */
+  const saveJour = ok => { try { const id = eid + ':' + aid; let l = JSON.parse(localStorage.getItem('mjours') || '[]').filter(x => x.id !== id);
+    if (ok && g('d')) l.push({ id, ti: g('ti'), d: g('d'), l: g('l'), h: g('h'), r: g('r'), ad: g('ad'), cn: g('cn'), ct: g('ct'), n: g('n') });
+    localStorage.setItem('mjours', JSON.stringify(l.slice(-30))); } catch {} };
+  const jour = () => { const ad = g('ad'), cn = g('cn'), ct = g('ct'), hp = new URLSearchParams(RQ); hp.delete('t');
+    const b = 'display:block;text-align:center;text-decoration:none;margin:.4rem 0';
+    return `<div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid #ddd;text-align:left"><h2 style="font-size:1.1rem;margin:0 0 .4rem">Ma journée</h2>
+    ${ad ? `<a class="btn" style="${b}" href="${esc(mapsUrl(ad))}" target="_blank" rel="noopener">📍 Itinéraire (Google Maps)</a><a class="btn" style="${b}" href="${esc(wazeUrl(ad))}" target="_blank" rel="noopener">🚗 Itinéraire (Waze)</a>` : ''}
+    ${cn || ct ? `<p style="margin:.6rem 0"><b>Contact sur place</b><br>${esc(cn)}${cn && ct ? ' · ' : ''}${ct ? `<a href="tel:${esc(ct.replace(/[^\d+]/g, ''))}">${esc(ct)}</a>` : ''}</p>` : ''}
+    <a class="btn" style="${b}" href="ma-journee.html#${esc(hp.toString())}">📱 Ouvrir « Ma journée » (disponible sans connexion)</a></div>`; };
   const draw2 = (msg, err) => { $('#rbox').innerHTML = `<img src="${esc(logo)}" alt=""><h1>Votre désignation</h1><p class="sub">${g('n') ? 'Bonjour ' + esc(g('n')) + ', voici' : 'Voici'} votre désignation :</p>
     <ul class="det">${det.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${msg ? `<div class="${err ? 'lerr' : 'done'}" role="status">${esc(msg)}</div>` : ''}
     <button class="btn ok" data-r="accepte">✅ J’accepte</button><button class="btn no" data-r="refuse">❌ Je refuse</button>
-    ${msg && !err ? '<p class="sub" style="margin:.4rem 0 0">Vous pouvez changer votre réponse en touchant l’autre bouton.</p>' : ''}`; };
+    ${msg && !err ? '<p class="sub" style="margin:.4rem 0 0">Vous pouvez changer votre réponse en touchant l’autre bouton.</p>' : ''}
+    ${last === 'accepte' && !err ? jour() : ''}`; };
+  if (last === 'accepte') saveJour(true);
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch {}
   draw2(L[last] || '');
   $('#rbox').onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; const statut = b.dataset.r;
-    await busy(b, async () => { try { await addDoc(collection(db, 'reponses'), { eid, aid, tok, statut, at: Date.now() }); try { localStorage.setItem(key, statut); } catch {} draw2(L[statut]); }
+    await busy(b, async () => { try { await addDoc(collection(db, 'reponses'), { eid, aid, tok, statut, at: Date.now() }); try { localStorage.setItem(key, statut); } catch {} last = statut; saveJour(statut === 'accepte'); draw2(L[statut]); }
       catch { draw2('Votre réponse n’a pas pu être envoyée. Vérifiez votre connexion et réessayez, ou appelez le comité.', true); } }); };
 }
 
@@ -529,14 +582,16 @@ async function appliquerRep(id) {
 
 /* ===== Fenêtre « Désigner les arbitres » ===== */
 function lienRep(ev, a) { const q = new URLSearchParams({ e: ev._id, a: a.id, t: a.tok, n: a.nom || '', ti: ev.titre || '', d: ev.date || '', l: ev.lieu || '', h: ev.heure || '', r: ROLE_LONG[a.role] || '' });
+  const dst = destOf(ev), ct = contactOf(ev); if (dst) q.set('ad', dst); if (ct && ct.nom) q.set('cn', ct.nom); if (ct && ct.tel) q.set('ct', ct.tel);
   return location.origin + location.pathname.replace(/[^/]*$/, '') + 'arbitre.html#' + q.toString(); }
-const msgInd = (ev, a, eq) => `Bonjour,\n\nVous êtes désigné(e) (${(ROLE_LONG[a.role] || '').toLowerCase()}) pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${eq ? '\n• Équipes attendues : ' + eq : ''}\n\nMerci de répondre en un clic (accepter / refuser) :\n${lienRep(ev, a)}\n\nComité Départemental 80`;
+const msgInd = (ev, a, eq) => `Bonjour,\n\nVous êtes désigné(e) (${(ROLE_LONG[a.role] || '').toLowerCase()}) pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${eq ? '\n• Équipes attendues : ' + eq : ''}${itinLine(ev)}${contactLine(ev)}\n\nMerci de répondre en un clic (accepter / refuser) :\n${lienRep(ev, a)}\n\nComité Départemental 80`;
 
 function ouvrir(id) {
   const ev = evById(id); if (!ev) return;
   const dlg = $('#dlg'), before = S.des[id] || null, ro = S.ro;
   const cur = { list: ((before && before.arbitres) || []).map(a => ({ ...a })), q: '' };
   const nbEq = () => +($('#d-eq') || {}).value || eqOf(ev);
+  const ctDlg = () => $('#d-cn') ? { nom: $('#d-cn').value.trim(), tel: $('#d-ct').value.trim() } : null;
   const reqVal = () => { const r = $('#d-rq'); if (!r) return (before && Number.isInteger(before.requis)) ? before.requis : null; return r.value === '' ? null : Math.max(0, +r.value); };
   const need = () => { const r = reqVal(); return r !== null ? r : (ev.type === 'autre' ? 0 : Math.max(1, Math.ceil(nbEq() / EQ_PAR_ARBITRE))); };
   const act = () => cur.list.filter(a => a.statut !== 'refuse');
@@ -545,9 +600,11 @@ function ouvrir(id) {
     <div class="step"><i>1</i>Arbitres désignés</div><div id="zl"></div>
     ${ro ? '' : `<div class="step"><i>2</i>Ajouter un arbitre <button type="button" class="btn or sm" id="d-sug" style="margin-left:auto">✨ Proposer automatiquement</button></div>
     <input type="search" id="d-find" placeholder="Chercher un nom ou un club…" aria-label="Chercher un arbitre"><div id="zc"></div>
-    <details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Plus d’options (équipes, nombre d’arbitres, note)</summary>
+    <details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Plus d’options (équipes, nombre d’arbitres, contact sur place, note)</summary>
       <label for="d-eq">Nombre d’équipes</label><input id="d-eq" type="number" min="0" value="${eqOf(ev) || ''}">
       <label for="d-rq">Arbitres nécessaires (vide = automatique : 1 par tranche de ${EQ_PAR_ARBITRE} équipes)</label><input id="d-rq" type="number" min="0" value="${before && Number.isInteger(before.requis) ? before.requis : ''}">
+      <label for="d-cn">Contact sur place : nom (vide = responsable du club organisateur)</label><input id="d-cn" type="text" value="${esc((before && before.contactNom) || '')}" placeholder="${esc((contactOf(ev, {}) || {}).nom || '')}">
+      <label for="d-ct">Contact sur place : téléphone</label><input id="d-ct" type="tel" value="${esc((before && before.contactTel) || '')}" placeholder="${esc((contactOf(ev, {}) || {}).tel || '')}">
       <label for="d-nt">Note interne</label><textarea id="d-nt" rows="2">${esc((before && before.note) || '')}</textarea></details>`}</div>
   <div class="dfoot"><button type="button" class="btn" id="d-print">🖨 Convocation</button><button type="button" class="btn" id="d-grp">📋 Message groupé</button><button type="button" class="btn" data-x>Fermer</button>${ro ? '' : '<button type="button" class="btn pri" id="d-ok">Enregistrer</button>'}</div>`;
   const drawH = () => { const n = act().length, q = need(), full = q > 0 && n >= q, w = warnsFor(ev, cur.list);
@@ -575,7 +632,7 @@ function ouvrir(id) {
     let ok = false;
     await busy(btn, async () => { try {
       const eq = nbEq(); if (eq !== eqOf(ev)) { await setDoc(doc(db, 'events', ev._id), { equipes: eq }, { merge: true }); ev.equipes = eq; }
-      await ecrire(ev, list, { note: ($('#d-nt') || {}).value ? $('#d-nt').value.trim() : '', requis: reqVal() });
+      await ecrire(ev, list, { note: ($('#d-nt') || {}).value ? $('#d-nt').value.trim() : '', requis: reqVal(), ...(ctDlg() ? { contactNom: ctDlg().nom, contactTel: ctDlg().tel } : {}) });
       cur.list = list; ok = true; if (!garder) { dlg.close(); toast('Désignation enregistrée ✅'); } draw();
     } catch (e) { toast('Échec de l’enregistrement : ' + e.message, 1); } });
     return ok; };
@@ -592,12 +649,12 @@ function ouvrir(id) {
     const note = ($('#d-nt') || {}).value || (before && before.note) || '';
     w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Convocation — ${esc(ev.titre || '')}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:2cm;color:#111}h1{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#0a2342;margin:0 0 1.2rem;border-bottom:3px solid #c9a84c;padding-bottom:.4rem}h2{font-size:24px;margin:0 0 .3rem;color:#0a2342}dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:1rem 0 1.5rem}dt{color:#555}dd{margin:0;font-weight:600}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:.5rem;text-align:left}th{background:#0a2342;color:#fff}p.f{margin-top:2.5rem;color:#555;font-size:13px}</style></head><body>
     <h1>Comité départemental de la Somme — Désignation des arbitres</h1><h2>${esc(ev.titre || 'Compétition')}</h2>
-    <dl><dt>Date</dt><dd>${esc(longDate(ev.date))}</dd>${ev.lieu ? `<dt>Lieu</dt><dd>${esc(ev.lieu)}</dd>` : ''}${ev.heure ? `<dt>Heure</dt><dd>${esc(ev.heure)}</dd>` : ''}${nbEq() ? `<dt>Équipes attendues</dt><dd>${nbEq()}</dd>` : ''}</dl>
+    <dl><dt>Date</dt><dd>${esc(longDate(ev.date))}</dd>${ev.lieu ? `<dt>Lieu</dt><dd>${esc(ev.lieu)}</dd>` : ''}${ev.heure ? `<dt>Heure</dt><dd>${esc(ev.heure)}</dd>` : ''}${nbEq() ? `<dt>Équipes attendues</dt><dd>${nbEq()}</dd>` : ''}${destOf(ev) ? `<dt>Itinéraire</dt><dd><a href="${esc(mapsUrl(destOf(ev)))}">Ouvrir dans Google Maps</a><br><small style="font-weight:400">${esc(destOf(ev))}</small></dd>` : ''}${(() => { const c = contactOf(ev, ctDlg()); return c && (c.nom || c.tel) ? `<dt>Contact sur place</dt><dd>${esc([c.nom, c.tel].filter(Boolean).join(' — '))}</dd>` : ''; })()}</dl>
     <table><thead><tr><th>Arbitre</th><th>Rôle</th><th>Téléphone</th><th>Email</th><th>Réponse</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Aucun arbitre désigné</td></tr>'}</tbody></table>
     ${note ? `<p class="f"><b>Note :</b> ${esc(note)}</p>` : ''}<p class="f">Document édité le ${esc(frDate(today))}.</p></body></html>`);
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300); };
   const groupe = () => { if (!act().length) return toast('Aucun arbitre désigné.', 1);
-    const body = `Bonjour,\n\nVoici l’équipe d’arbitrage pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${nbEq() ? '\n• Équipes attendues : ' + nbEq() : ''}\n\n${act().map(a => '• ' + a.nom + ' — ' + (ROLE_LONG[a.role] || '')).join('\n')}\n\nCordialement,\nComité Départemental 80`;
+    const body = `Bonjour,\n\nVoici l’équipe d’arbitrage pour :\n• ${ev.titre}\n• ${longDate(ev.date)}${ev.lieu ? '\n• Lieu : ' + ev.lieu : ''}${ev.heure ? '\n• Heure : ' + ev.heure : ''}${nbEq() ? '\n• Équipes attendues : ' + nbEq() : ''}${itinLine(ev)}${contactLine(ev, ctDlg())}\n\n${act().map(a => '• ' + a.nom + ' — ' + (ROLE_LONG[a.role] || '')).join('\n')}\n\nCordialement,\nComité Départemental 80`;
     navigator.clipboard.writeText(body).then(() => toast('Message groupé copié : collez-le dans votre groupe WhatsApp ou un email'), () => toast('Copie impossible sur ce navigateur', 1)); };
   dlg.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
     if (D.x !== undefined) return dlg.close();
