@@ -46,7 +46,7 @@ const PRECACHE = [
   'logocomite.png', 'icons/icon-192.png', 'icons/icon-512.png', 'arbitre.html', 'ma-journee.html', 'manifest-arbitres.webmanifest', 'icons/arbitres-192.png',
   'clubs.html', 'calendrier.html', 'cdc.html', 'championnats.html', 'classement.html', 'comite.html',
   'archives.html', 'resultats.html', 'tirages.html', 'documentations.html', 'annuaire.html', 'coupe-de-france.html', 'regionaux.html', 'confidentialite.html',
-  'site-data.js', 'event.js', 'cms.js', 'hub.js', 'hub.css', 'push.js', 'agenda.js', 'meteo.js', 'firebase-config.js', 'fonts.css', 'manifest.webmanifest'
+  'site-data.js', 'event.js', 'cms.js', 'hub.js', 'hub.css', 'push.js', 'agenda.js', 'meteo.js', 'firebase-config.js', 'email-service.js', 'fonts.css', 'manifest.webmanifest'
 ];
 
 self.addEventListener('install', e => {

@@ -297,6 +297,7 @@ document.addEventListener('click', e => {
 <script type="module">
 import { db } from './firebase-config.js';
 import { collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { envoyerEmail, emailActif } from './email-service.js';
 
 /* ── Actualités publiées ── */
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -383,10 +384,16 @@ form.addEventListener('submit', async e => {
   btn.disabled = true; btn.textContent = 'Envoi en cours…';
   const ref = 'CD80-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   try {
-    const envoi = addDoc(collection(db, 'messages'), {
+    const msg = {
       nom: v.nom.trim().slice(0, 100), email: v.email.trim().slice(0, 150), tel: v.tel.trim().slice(0, 20), club: (v.club || '').slice(0, 120),
       sujet: v.sujet.slice(0, 100), service: SERVICES[v.sujet] || 'Secrétariat', ref, consentement: true,
-      message: v.message.trim().slice(0, 3000), lu: false, traite: false, creeLe: Date.now() });
+      message: v.message.trim().slice(0, 3000), lu: false, traite: false, creeLe: Date.now() };
+    const envoi = addDoc(collection(db, 'messages'), msg);
+    /* Alerte e-mail au comité, seulement une fois le message enregistré (un échec ne bloque pas le formulaire) */
+    envoi.then(() => emailActif('templateContact') && envoyerEmail('templateContact', {
+      nom: msg.nom, reply_to: msg.email, tel: msg.tel || '—', club: msg.club || '—',
+      sujet: msg.sujet, service: msg.service, ref: msg.ref, message: msg.message
+    })).catch(e => console.warn(e));
     /* Hors connexion ou réseau lent : le message est mis en attente et part tout seul au retour du réseau */
     const r = await Promise.race([envoi.then(() => 'ok'), new Promise(res => setTimeout(() => res(navigator.onLine ? 'lent' : 'attente'), navigator.onLine ? 12000 : 800))]);
     envoi.catch(() => {});
