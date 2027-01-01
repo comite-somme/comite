@@ -193,31 +193,12 @@
   });
 </script>
 
-<!-- Données : liste de secours ci-dessous ; si la base (admin) contient des compétitions, elle les remplace.
+<!-- Données : les compétitions viennent uniquement de la base (admin).
      Sont affichées ici les compétitions de type « Régional / France » (hors Coupe de France, qui est dans le calendrier). -->
 <script type="module">
 import { buildIcs } from './agenda.js';
 
-const EVENTS = [
-  {date:'2026-05-14',titre:'CHPT RÉGIONAL Hauts-de-France — Triplette Masc. + Fém.',type:'regional',lieu:'Burbure (62)',heure:'9h00',formation:'Triplette'},
-  {date:'2026-05-15',titre:'CHPT RÉGIONAL HdF — Triplette Jeunes + Tir Précision Junior',type:'regional',lieu:'Saint-Just-en-Chaussée (60)',heure:'9h30',formation:'Triplette / Tir Précision',obs:'J/C/M'},
-  {date:'2026-05-16',titre:'CHPT RÉGIONAL HdF — Doublette Mixte',type:'regional',lieu:'Pernois (80)',heure:'9h00',formation:'Doublette Mixte'},
-  {date:'2026-05-17',titre:'CHPT RÉGIONAL HdF — Triplette Mixte',type:'regional',lieu:'Pernois (80)',heure:'9h00',formation:'Triplette Mixte'},
-  {date:'2026-05-23',titre:'CHPT RÉGIONAL HdF — Triplette Promotion',type:'regional',lieu:'Armentières (59)',heure:'9h00',formation:'Triplette Promotion'},
-  {date:'2026-05-25',titre:'CHPT RÉGIONAL HdF — TT Masc. + Doublette Fém.',type:'regional',lieu:'Armentières (59)',heure:'9h00',formation:'TT / Doublette'},
-  {date:'2026-06-06',titre:'CHPT RÉGIONAL HdF — Doublette Jeu Provençal',type:'regional',lieu:'Gauchy (02)',heure:'9h00',formation:'Doublette JP'},
-  {date:'2026-06-07',titre:'CHPT RÉGIONAL HdF — Doublette Jeu Provençal (suite)',type:'regional',lieu:'Gauchy (02)',heure:'9h00',formation:'Doublette JP'},
-  {date:'2026-06-20',titre:'CHPT DE FRANCE — Triplette Masc. et Fém.',type:'regional',lieu:'Sin-le-Noble (59)',heure:'',formation:'Triplette'},
-  {date:'2026-06-27',titre:'CHPT DE FRANCE — Doublette Mixte',type:'regional',lieu:'Ajaccio (2A)',heure:'',formation:'Doublette Mixte'},
-  {date:'2026-07-03',titre:'CHPT DE FRANCE — Triplette Jeu Provençal',type:'regional',lieu:'Blaye-les-Mines (81)',heure:'',formation:'Triplette JP'},
-  {date:'2026-07-11',titre:'CHPT DE FRANCE — Triplette Jeunes',type:'regional',lieu:'Blaye-les-Mines (81)',heure:'',formation:'Triplette Jeunes',obs:'J/C/M'},
-  {date:'2026-07-18',titre:'CHPT DE FRANCE — Triplette Mixte',type:'regional',lieu:'Nice (06)',heure:'',formation:'Triplette Mixte'},
-  {date:'2026-07-25',titre:'CHPT DE FRANCE — TT Masc. + Doublette Fém.',type:'regional',lieu:'Bergerac (24)',heure:'',formation:'TT / Doublette'},
-  {date:'2026-08-19',titre:'CHPT DE FRANCE — Triplette Vétéran',type:'regional',lieu:'Saint-Yrieix (16)',heure:'',formation:'Triplette Vétéran'},
-  {date:'2026-08-22',titre:'CHPT DE FRANCE — Triplette Promotion',type:'regional',lieu:'Saint-Yrieix (16)',heure:'',formation:'Triplette Promotion'},
-  {date:'2026-08-29',titre:'CHPT DE FRANCE — Doublette Masc. + TT Fém.',type:'regional',lieu:'Saint-Florentin (89)',heure:'',formation:'Doublette / TT'},
-  {date:'2026-09-04',titre:'CHPT DE FRANCE — Doublette Jeu Provençal',type:'regional',lieu:'Briançon (05)',heure:'',formation:'Doublette JP'},
-];
+const EVENTS = []; // dates saisies dans l'admin, onglet Calendrier
 
 const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const JOURS_LONGS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
@@ -230,7 +211,7 @@ const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u030
 
 const isCoupe = e => /coupe de france/i.test(e.titre || '');
 const isReg = e => e.type === 'regional' && !isCoupe(e);
-const kindOf = e => /(chpt|championnat)\.?\s+de\s+france/i.test(e.titre || '') ? 'france' : 'regional';
+const kindOf = e => e.niveau === 'france' || e.niveau === 'regional' ? e.niveau : /(chpt|championnat)\.?\s+de\s+france/i.test(e.titre || '') ? 'france' : 'regional';
 const KIND = { regional: ['cat-regional', '🗺️ Régional HdF'], france: ['cat-france', '🏆 Chp de France'] };
 
 const ICO = {
@@ -292,7 +273,7 @@ function render() {
 
   const evs = visible(), box = $('#reg-list');
   $('#reg-count').textContent = evs.length ? `${evs.length} compétition${evs.length > 1 ? 's' : ''}${query ? '' : ' en ' + year}` : '';
-  if (!evs.length) { box.innerHTML = `<div class="cal-empty">${query ? 'Aucune compétition ne correspond à votre recherche.' : 'Aucune compétition pour ce filtre.'}</div>`; return; }
+  if (!evs.length) { box.innerHTML = `<div class="cal-empty">${query ? 'Aucune compétition ne correspond à votre recherche.' : all.length ? 'Aucune compétition pour ce filtre.' : 'Aucune date publiée pour le moment.'}</div>`; return; }
 
   // Les dates passées ne sont estompées que s'il reste des épreuves à venir
   const upcoming = evs.some(e => e.date >= todayStr);
