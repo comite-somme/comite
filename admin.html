@@ -995,6 +995,65 @@ async function viewSettings() {
   $('#sf').onsubmit = async e => { e.preventDefault(); await busy($('#ssv'), async () => { try { const nv = read(SETTINGS, e.target); await setDoc(doc(db, 'settings', 'general'), nv, { merge: true }); await logAct('modif', 'Infos du site', 'Textes et coordonnées', diff({ f: SETTINGS }, d, nv), { snap: snapOf('mod', 'settings', 'general', pick(d, Object.keys(nv)), nv, true) }); Object.assign(d, nv); toast('Enregistré — visible sur le site'); } catch (er) { toast('Échec : ' + er.message, 1); } }); };
 }
 
+/* Import Excel des championnats (feuilles « Régionaux AAAA » et « France AAAA ») vers le calendrier */
+const sansAccent = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const MOIS_N = ['janv', 'fevr', 'mars', 'avri', 'mai', 'juin', 'juil', 'aout', 'sept', 'octo', 'nove', 'dece'];
+/* « 06-mai », « 15 et 16 mai », « 30-31 juillet, 1er août », « 3 au 5 septembre » → une date par jour */
+function datesChamp(v, an) {
+  const iso = (m, j) => { const d = new Date(an, m, j); return d.getMonth() === m ? `${an}-${String(m + 1).padStart(2, '0')}-${String(j).padStart(2, '0')}` : null; };
+  if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return [d.toISOString().slice(0, 10)]; }
+  const out = []; let jours = [], plage = false;
+  for (const t of sansAccent(v).match(/\d+|[a-z]+/g) || []) {
+    const m = MOIS_N.findIndex(x => t.startsWith(x));
+    if (/^\d+$/.test(t)) { if (plage && jours.length) for (let j = jours[jours.length - 1] + 1; j < +t; j++) jours.push(j); jours.push(+t); plage = false; }
+    else if (t === 'au') plage = true;
+    else if (m >= 0) { for (const j of jours) { const d = iso(m, j); if (!d) return []; out.push(d); } jours = []; }
+  }
+  return jours.length ? [] : out;
+}
+function lireChamps(wb) {
+  const items = [], rejets = [];
+  for (const nom of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[nom], { header: 1, raw: true, defval: '' });
+    const h = rows.findIndex(r => r.some(c => sansAccent(c) === 'dates'));
+    if (h < 0) continue;
+    const head = rows[h].map(sansAccent), col = re => head.findIndex(c => re.test(c));
+    const cd = col(/^dates?$/), cl = col(/^lieu/), cdep = col(/^depart/), ch = col(/^heure/), ccat = col(/^categorie/);
+    const niveau = ccat >= 0 ? 'regional' : 'france', ct = ccat >= 0 ? ccat : col(/^championnat/);
+    const an = +((nom + ' ' + rows.slice(0, h).join(' ')).match(/20\d\d/) || [])[0];
+    if (!an || ct < 0) { rejets.push(`Feuille « ${nom} » : année ou colonne des titres introuvable`); continue; }
+    for (const r of rows.slice(h + 1)) {
+      const t = String(r[ct] ?? '').trim(); if (!t) continue;
+      const dates = datesChamp(r[cd], an);
+      if (!dates.length) { rejets.push(`${t} : date illisible « ${r[cd]} »`); continue; }
+      let dep = cdep >= 0 ? String(r[cdep] ?? '').trim() : ''; if (/^\d$/.test(dep)) dep = '0' + dep;
+      let lieu = cl >= 0 ? String(r[cl] ?? '').trim() : ''; if (lieu && dep) lieu += ` (${dep})`;
+      for (const date of dates) items.push({ date, type: 'regional', niveau, typeAutre: '', titre: (niveau === 'france' ? 'CHPT DE FRANCE — ' : 'CHPT RÉGIONAL HdF — ') + t,
+        lieu, heure: ch >= 0 ? String(r[ch] ?? '').replace(/\s/g, '') : '', obs: !lieu && dep ? 'Département ' + dep : '' });
+    }
+  }
+  return { items, rejets };
+}
+async function importChamps(file) {
+  try {
+    await loadXLSX();
+    const { items, rejets } = lireChamps(XLSX.read(await file.arrayBuffer()));
+    if (!items.length) return toast(rejets[0] || 'Aucune date trouvée dans ce fichier.', 1);
+    const cle = x => `${x.date}|${sansAccent(x.titre)}`;
+    const deja = new Set((await getDocs(collection(db, 'events'))).docs.map(d => cle(d.data())));
+    const neufs = items.filter(x => { const k = cle(x); if (deja.has(k)) return false; deja.add(k); return true; });
+    if (!neufs.length) return toast('Toutes ces dates sont déjà dans le calendrier.');
+    const apercu = neufs.map(x => `${x.date.split('-').reverse().join('/')} · ${x.titre}${x.lieu ? ' · ' + x.lieu : ''}`);
+    $('#cfm-m').style.cssText = 'white-space:pre-line;max-height:50vh;overflow:auto';
+    const ok = await ask(`Importer ${neufs.length} date(s) ?`, [...rejets.map(r => '⚠️ ' + r), ...apercu].join('\n'), 'Importer');
+    $('#cfm-m').style.cssText = '';
+    if (!ok) return;
+    for (const x of neufs) await addDoc(collection(db, 'events'), x);
+    await logAct('import', 'Import', 'Championnats (Excel)', `${neufs.length} date(s) ajoutée(s)`);
+    toast(`${neufs.length} date(s) ajoutée(s) au calendrier`); show();
+  } catch (er) { toast('Échec : ' + er.message, 1); }
+}
+
 async function viewList(col) {
   const S = SCHEMA[col], C = S.col || col;   // C = collection Firestore réelle
   const [snap, clubsSnap, genSnap] = await Promise.all([getDocs(collection(db, C)), col === 'events' ? getDocs(collection(db, 'clubs')) : null, col === 'events' ? getDoc(doc(db, 'settings', 'general')) : null]);
@@ -1017,10 +1076,11 @@ async function viewList(col) {
   }
   $('#main').innerHTML = head(S.tab, S.desc) + pdfCard + `<div class="bar"><div class="srch">${ic('search')}<input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher"></div>
     ${col === 'events' ? `<select id="mo" aria-label="Mois"><option value="">Tous les mois</option>${months.map(k => `<option value="${esc(k)}">${esc(S.glabel(k))}</option>`).join('')}</select><select id="ty" aria-label="Catégorie"><option value="">Toutes catégories</option>${CATOPT.map(([a, b]) => `<option value="${a}">${b}</option>`).join('')}</select>` : ''}
-    ${XL ? `<button class="btn b-bl" id="xl">${ic('dl')}Importer un fichier Excel</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>` : ''}<button class="btn b-or" id="add">${ic('plus')}${S.add}</button></div>
+    ${XL ? `<button class="btn b-bl" id="xl">${ic('dl')}Importer un fichier Excel</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>` : ''}${col === 'events' ? `<button class="btn b-bl" id="xc">${ic('dl')}Importer les championnats (Excel)</button><input type="file" id="xcf" accept=".xlsx,.xls" hidden>` : ''}<button class="btn b-or" id="add">${ic('plus')}${S.add}</button></div>
     <div class="bulk" id="bulk"><label class="ck" title="Tout sélectionner / désélectionner (parmi les lignes affichées)"><input type="checkbox" id="selall" aria-label="Tout sélectionner"></label><span class="bn" id="seln">Aucune sélection</span>
       ${col === 'events' ? `<button class="btn b-ln keep" id="dupfind" title="Coche automatiquement les doublons probables (même jour, même lieu, titres proches) et n'affiche qu'eux">${ic('search', 16)}Repérer les doublons</button><button class="btn b-ln keep" id="dupoff" hidden>Tout réafficher</button>` : ''}
       <button class="btn b-ko" id="seldel" disabled>${ic('trash', 16)}Supprimer la sélection</button></div><div id="list"></div>`;
+  if (col === 'events') { $('#xc').onclick = () => $('#xcf').click(); $('#xcf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importChamps(f); }; }
   const sel = new Set(), DUP = { on: false, ids: new Set(), del: new Set() }; let shown = [];
   const updBulk = () => { const n = sel.size, all = $('#selall'), b = $('#seldel'); if (!all) return;
     $('#seln').textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Aucune sélection';
