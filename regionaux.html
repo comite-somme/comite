@@ -114,6 +114,111 @@
   @media (min-width: 1000px) { .page-content { max-width: 1200px; } }
 </style>
 <script type="module" src="site-data.js"></script>
+<style>
+/* Vue « Mois » : mêmes styles que le calendrier */
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex: 1 1 100%; }
+.cal-nav button { background: var(--bleu); color: var(--or); border: none; width: 44px; height: 44px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+.cal-nav button:hover { background: var(--bleu-mid); }
+.cal-month-label { font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; color: var(--bleu); letter-spacing: 1.5px; text-align: center; flex: 1; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-day-header { text-align: center; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--or); background: var(--bleu); padding: 0.5rem 0; border-radius: 4px 4px 0 0; }
+.cal-cell { min-height: 52px; background: #fff; border: 1px solid var(--gris); border-radius: 5px; padding: 3px; position: relative; transition: box-shadow 0.2s; overflow: hidden; }
+.cal-cell.other-month { background: #f5f4f0; opacity: 0.45; }
+.cal-cell.today { border-color: var(--or); border-width: 2px; }
+.cal-cell.has-events { cursor: pointer; }
+.cal-cell.has-events::after { content: '●'; color: var(--or); font-size: 0.6rem; position: absolute; bottom: 3px; right: 4px; }
+.cal-cell-num { font-size: 0.75rem; font-weight: 700; color: #aaa; margin-bottom: 3px; display: inline-block; }
+.cal-cell.today .cal-cell-num { background: var(--or); color: var(--bleu); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+.cal-event-dot { font-size: 0.6rem; line-height: 1.3; padding: 1px 4px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; display: block; }
+.cal-cell .cal-event-dot, .cal-cell .cal-more { display: none; }
+.cal-more { font-size: 0.6rem; color: var(--or); font-weight: 700; background: rgba(201,168,76,0.12); border-radius: 3px; padding: 1px 4px; text-align: center; margin-top: 1px; }
+.cal-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); z-index: 500; align-items: flex-end; justify-content: center; }
+.cal-modal-overlay.open { display: flex; }
+.cal-modal { background: #fff; border-radius: 16px 16px 0 0; padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); width: 100%; box-shadow: 0 -10px 40px rgba(0,0,0,0.3); position: relative; max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
+.cal-modal-close { position: absolute; top: 0.5rem; right: 0.5rem; width: 44px; height: 44px; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #999; }
+.cal-modal-close:hover { color: var(--bleu); }
+.cal-modal h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--bleu); letter-spacing: 1px; margin: 0 2.5rem 1rem 0; }
+.cal-modal-event { border-left: 4px solid var(--or); padding: 0.8rem 1rem; margin-bottom: 0.8rem; background: var(--blanc); border-radius: 0 6px 6px 0; }
+.cal-modal-event-title { font-weight: 600; color: var(--bleu); font-size: 0.92rem; margin-bottom: 0.3rem; }
+.cal-modal-event-meta { font-size: 0.78rem; color: #777; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.cal-modal-event-meta span { background: var(--gris); padding: 2px 7px; border-radius: 10px; }
+.cal-view-btns { display: flex; gap: 0.4rem; }
+.ev-main .cal-ev-title, .ev-main .cal-modal-event-title { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.15rem; line-height: 1.3; color: var(--bleu); margin: 0; overflow-wrap: anywhere; }
+.cal-modal-event { background: #fff; border: 1px solid var(--gris); border-left: 4px solid var(--or); border-radius: 8px; padding: 1rem 1.1rem; }
+.cal-legende .cal-event-dot { display: inline-block; }
+@media (min-width: 600px) {
+.cal-grid { gap: 3px; }
+.cal-day-header { font-size: 0.68rem; letter-spacing: 1.5px; }
+.cal-cell { min-height: 78px; padding: 5px; }
+.cal-cell.has-events::after { content: none; }
+.cal-cell .cal-event-dot, .cal-cell .cal-more { display: block; }
+.cal-nav { flex: 0 0 auto; justify-content: flex-start; gap: 0.8rem; }
+.cal-nav button { width: 38px; height: 38px; }
+.cal-month-label { font-size: 1.5rem; letter-spacing: 2px; min-width: 210px; flex: none; }
+.cal-modal-overlay { align-items: center; }
+.cal-modal { border-radius: 12px; padding: 2rem; max-width: 500px; width: 92%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 82vh; }
+.cal-modal-close { top: 1rem; right: 1rem; width: 36px; height: 36px; }
+.cal-modal h3 { font-size: 1.35rem; margin-bottom: 1.2rem; }
+}
+@media (min-width: 768px) {
+.cal-toolbar { margin-bottom: 1.2rem; gap: 1rem; }
+}
+@media (hover: hover) {
+.cal-cell.has-events:hover { box-shadow: 0 4px 16px rgba(10,35,66,0.13); }
+}
+.cal-cell { overflow: visible; min-height: 90px; }
+.cal-cell.has-events::after { content: none; }
+.cal-cell .cal-event-dot {
+  display: block; white-space: normal; overflow: visible; text-overflow: clip;
+  font-size: .68rem; line-height: 1.25; padding: 3px 5px; margin-bottom: 3px;
+  border-left: 3px solid currentColor; border-radius: 3px;
+}
+.cal-cell .cal-event-dot .ce-h { display: block; font-size: .62rem; font-weight: 700; opacity: .85; }
+.cal-cell .cal-event-dot .ce-l { display: block; font-size: .62rem; font-weight: 500; opacity: .8; }
+.cal-cell-dow { display: none; }
+.cal-cell-evs { min-width: 0; }
+@media (max-width: 599px) {
+.cal-grid { display: flex; flex-direction: column; gap: 8px; }
+.cal-day-header, .cal-cell.other-month, .cal-cell.empty { display: none; }
+.cal-cell { display: grid; grid-template-columns: 52px 1fr; gap: .7rem; align-items: start; padding: 8px; min-height: 0; }
+.cal-cell-date { text-align: center; background: var(--bleu); border-radius: 8px; padding: .35rem 0; }
+.cal-cell-num { color: var(--or); font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; font-weight: 400; margin: 0; display: block; line-height: 1; }
+.cal-cell-dow { display: block; color: #fff; font-size: .62rem; letter-spacing: 1px; text-transform: uppercase; }
+.cal-cell.today { border-color: var(--or); }
+.cal-cell .cal-event-dot { font-size: .8rem; padding: 6px 8px; }
+.cal-cell .cal-event-dot .ce-h, .cal-cell .cal-event-dot .ce-l { font-size: .72rem; }
+}
+.cal-cell { min-height: 108px; padding: 6px; }
+.cal-cell-num { font-size: .9rem; }
+.cal-cell.today .cal-cell-num { width: 24px; height: 24px; font-size: .8rem; }
+.cal-cell .cal-event-dot { font-size: .74rem; padding: 4px 6px; margin-bottom: 3px; }
+.cal-cell .cal-event-dot .ce-h,
+.cal-cell .cal-event-dot .ce-l { font-size: .67rem; }
+.cal-day-header { font-size: .76rem; padding: .6rem 0; }
+.cal-grid { gap: 4px; }
+.cal-month-label { font-size: 1.8rem; min-width: 240px; }
+.cal-nav button { width: 42px; height: 42px; font-size: 1.25rem; }
+.cal-modal { max-width: 560px; }
+.cal-modal h3 { font-size: 1.45rem; }
+@media (min-width: 1000px) {
+.cal-cell { min-height: 120px; }
+}
+@media (max-width: 599px) {
+.cal-cell { min-height: 0; }
+.cal-month-label { font-size: 1.5rem; min-width: 0; }
+.cal-cell .cal-event-dot { font-size: .85rem; padding: 7px 9px; }
+.cal-cell .cal-event-dot .ce-h,
+  .cal-cell .cal-event-dot .ce-l { font-size: .76rem; }
+.cal-cell .cal-event-dot .ce-o { display: block; margin-top: 5px; padding: 4px 7px; font-size: .76rem; font-weight: 500; line-height: 1.35; color: #5c6470; background: #faf8f1; border-left: 3px solid var(--or); border-radius: 0 5px 5px 0; white-space: normal; overflow-wrap: anywhere; }
+}
+.cal-cell .cal-event-dot .ce-o { display: none; }
+@media (max-width: 599px) {
+.cal-cell .cal-event-dot .ce-o { display: block; }
+}
+.cal-modal .cal-ev { margin-bottom: .8rem; }
+.cal-view-btn.active { background: var(--bleu); color: var(--or); border-color: var(--bleu); }
+</style>
 </head>
 <body>
 
@@ -160,15 +265,31 @@
       <button class="cal-filter-btn" data-filter="france">🏆 Championnats de France</button>
     </div>
 
+    <div class="cal-toolbar">
+      <div class="cal-nav">
+        <button type="button" id="reg-prev" aria-label="Mois précédent">&#8592;</button>
+        <div class="cal-month-label" id="reg-month"></div>
+        <button type="button" id="reg-next" aria-label="Mois suivant">&#8594;</button>
+      </div>
+      <div class="cal-tools">
+        <select id="reg-year" aria-label="Année"></select>
+        <button type="button" id="reg-today" class="cal-view-btn">Aujourd'hui</button>
+        <div class="cal-view-btns" role="group" aria-label="Mode d'affichage">
+          <button type="button" class="cal-view-btn" data-view="list">☰ Liste</button>
+          <button type="button" class="cal-view-btn" data-view="grid">📅 Mois</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Outils -->
     <div class="cal-tools">
       <input id="reg-search" type="search" placeholder="🔍 Rechercher un lieu, une formation…" aria-label="Rechercher une compétition">
-      <select id="reg-year" aria-label="Année" hidden></select>
       <button type="button" id="reg-ics" class="cal-view-btn">📅 Ajouter à mon agenda</button>
     </div>
     <p class="reg-count" id="reg-count" aria-live="polite"></p>
 
     <!-- Liste -->
+    <div class="cal-grid" id="reg-grid"></div>
     <div class="cal-list" id="reg-list"></div>
 
     <!-- Légende -->
@@ -179,6 +300,14 @@
   </div>
 
 </div><!-- /page-content -->
+
+<div class="cal-modal-overlay" id="reg-modal">
+  <div class="cal-modal" role="dialog" aria-modal="true" aria-labelledby="reg-modal-date">
+    <button type="button" class="cal-modal-close" id="reg-modal-close" aria-label="Fermer">✕</button>
+    <h3 id="reg-modal-date"></h3>
+    <div id="reg-modal-content"></div>
+  </div>
+</div>
 
 <!-- ── TIRAGES & RÉSULTATS (documents gérés dans l'admin, onglet « Régionaux / France ») ── -->
 <main class="hub" id="hubRoot" aria-live="polite"></main>
@@ -220,7 +349,8 @@ const ICO = {
 };
 const ico = n => `<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
-let filter = 'all', query = '', year = null, scrollDone = false;
+let filter = 'all', query = '', year = t0.getFullYear(), month = t0.getMonth(), moved = false;
+let view = window.matchMedia('(min-width:768px)').matches ? 'grid' : 'list';
 const $ = s => document.querySelector(s);
 
 const pool = () => EVENTS.filter(e => isReg(e) && e.date);
@@ -255,12 +385,13 @@ function visible() {
 
 function render() {
   const all = pool();
-  // Années disponibles (le sélecteur n'apparaît que s'il y en a plusieurs)
-  const ys = [...new Set(all.map(e => e.date.slice(0, 4)))].sort();
-  if (year === null || (ys.length && !ys.includes(String(year)))) year = ys.includes(String(t0.getFullYear())) ? t0.getFullYear() : +(ys[ys.length - 1] || t0.getFullYear());
-  const sel = $('#reg-year');
-  sel.hidden = ys.length < 2;
-  sel.innerHTML = ys.map(y => `<option value="${y}"${+y === +year ? ' selected' : ''}>${y}</option>`).join('');
+  // Tant que le visiteur n'a pas navigué : mois de la prochaine épreuve (sinon de la dernière)
+  if (!moved && all.length) {
+    const ds = all.map(e => e.date).sort(), d = ds.find(x => x.slice(0, 7) >= todayStr.slice(0, 7)) || ds[ds.length - 1];
+    year = +d.slice(0, 4); month = +d.slice(5, 7) - 1;
+  }
+  const ys = [...new Set([...all.map(e => e.date.slice(0, 4)), String(year)])].sort();
+  $('#reg-year').innerHTML = ys.map(y => `<option value="${y}"${+y === year ? ' selected' : ''}>${y}</option>`).join('');
 
   // Compteurs sur les filtres (pour l'année affichée)
   const inYear = all.filter(e => query || e.date.slice(0, 4) === String(year));
@@ -271,35 +402,62 @@ function render() {
     b.classList.toggle('active', b.dataset.filter === filter);
   });
 
-  const evs = visible(), box = $('#reg-list');
-  $('#reg-count').textContent = evs.length ? `${evs.length} compétition${evs.length > 1 ? 's' : ''}${query ? '' : ' en ' + year}` : '';
-  if (!evs.length) { box.innerHTML = `<div class="cal-empty">${query ? 'Aucune compétition ne correspond à votre recherche.' : all.length ? 'Aucune compétition pour ce filtre.' : 'Aucune date publiée pour le moment.'}</div>`; return; }
-
-  // Les dates passées ne sont estompées que s'il reste des épreuves à venir
-  const upcoming = evs.some(e => e.date >= todayStr);
-  const next = evs.find(e => e.date >= todayStr);
+  const shownView = query ? 'list' : view, ym = `${year}-${pad(month + 1)}`;
+  const evs = query ? visible() : visible().filter(e => e.date.startsWith(ym));
+  const box = $('#reg-list'), grid = $('#reg-grid');
+  $('#reg-month').textContent = query ? 'Résultats de la recherche' : `${MOIS[month]} ${year}`;
+  document.querySelectorAll('.cal-view-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  $('#reg-count').textContent = evs.length ? `${evs.length} compétition${evs.length > 1 ? 's' : ''}` : (all.length ? 'Aucune compétition pour cette sélection.' : 'Aucune date publiée pour le moment.');
+  grid.style.display = shownView === 'grid' ? '' : 'none';
+  box.style.display = shownView === 'list' ? '' : 'none';
   const days = {}; evs.forEach(e => (days[e.date] = days[e.date] || []).push(e));
-  let html = '', lastMonth = '';
-  Object.keys(days).forEach(ds => {
-    const [y, m, d] = ds.split('-');
-    if (y + m !== lastMonth) { lastMonth = y + m; html += `<div class="cal-month-sep">${MOIS[+m - 1]}${query || ys.length > 1 ? ' ' + y : ''}</div>`; }
-    const dt = new Date(+y, +m - 1, +d);
-    html += `<div class="cal-day${upcoming && ds < todayStr ? ' past' : ''}${ds === todayStr ? ' is-today' : ''}" data-date="${ds}">
-      <div class="cal-day-date"><span>${JOURS_LONGS[dt.getDay()].slice(0, 3)}</span><b>${+d}</b><span>${MOIS[+m - 1].slice(0, 4)}</span></div>
-      <div class="cal-day-evs">${days[ds].map(e => card(e, e === next)).join('')}</div></div>`;
-  });
-  box.innerHTML = html;
+  if (shownView === 'grid') return renderGrid(days);
 
-  if (!scrollDone && next && !query && filter === 'all') {
-    scrollDone = true;
-    const target = [...box.querySelectorAll('.cal-day')].find(d => d.dataset.date >= todayStr);
-    if (target && target !== box.querySelector('.cal-day')) requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  }
+  const next = evs.find(e => e.date >= todayStr);
+  box.innerHTML = Object.keys(days).map(ds => {
+    const [y, m, d] = ds.split('-'), dt = new Date(+y, +m - 1, +d);
+    return `<div class="cal-day${ds < todayStr ? ' past' : ''}${ds === todayStr ? ' is-today' : ''}">
+      <div class="cal-day-date"><span>${JOURS_LONGS[dt.getDay()].slice(0, 3)}</span><b>${+d}</b><span>${MOIS[+m - 1].slice(0, 4)}${query ? ' ' + y : ''}</span></div>
+      <div class="cal-day-evs">${days[ds].map(e => card(e, e === next)).join('')}</div></div>`;
+  }).join('');
 }
+
+function renderGrid(days) {
+  const dow = (new Date(year, month, 1).getDay() + 6) % 7, nb = new Date(year, month + 1, 0).getDate(), prev = new Date(year, month, 0).getDate();
+  const court = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  const other = n => `<div class="cal-cell other-month"><span class="cal-cell-num">${n}</span></div>`;
+  let html = court.map(j => `<div class="cal-day-header">${j}</div>`).join('');
+  for (let i = 0; i < dow; i++) html += other(prev - dow + 1 + i);
+  for (let d = 1; d <= nb; d++) {
+    const ds = `${year}-${pad(month + 1)}-${pad(d)}`, evs = days[ds] || [];
+    html += `<div class="cal-cell${ds === todayStr ? ' today' : ''}${evs.length ? ' has-events' : ' empty'}"${evs.length ? ` data-date="${ds}" tabindex="0" role="button"` : ''}>
+      <div class="cal-cell-date"><span class="cal-cell-num">${d}</span><span class="cal-cell-dow">${court[(dow + d - 1) % 7]}</span></div>
+      <div class="cal-cell-evs">${evs.map(e => `<span class="cal-event-dot ${KIND[kindOf(e)][0]}">${e.heure ? `<span class="ce-h">${esc(e.heure)}</span>` : ''}${esc(e.titre)}${e.lieu ? `<span class="ce-l">📍 ${esc(e.lieu)}</span>` : ''}</span>`).join('')}</div></div>`;
+  }
+  for (let i = 1; (dow + nb + i - 1) % 7; i++) html += other(i);
+  $('#reg-grid').innerHTML = html;
+}
+
+function openDay(c) {
+  const ds = c.dataset.date, [y, m, d] = ds.split('-');
+  $('#reg-modal-date').textContent = `${+d} ${MOIS[+m - 1]} ${y}`;
+  $('#reg-modal-content').innerHTML = visible().filter(e => e.date === ds).map(e => card(e, false)).join('');
+  $('#reg-modal').classList.add('open');
+}
+const closeDay = () => $('#reg-modal').classList.remove('open');
+$('#reg-grid').addEventListener('click', e => { const c = e.target.closest('[data-date]'); if (c) openDay(c); });
+$('#reg-grid').addEventListener('keydown', e => { const c = e.target.closest('[data-date]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDay(c); } });
+$('#reg-modal').addEventListener('click', e => { if (e.target.id === 'reg-modal' || e.target.closest('#reg-modal-close')) closeDay(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDay(); });
+const go = (y, m) => { const d = new Date(y, m, 1); year = d.getFullYear(); month = d.getMonth(); moved = true; render(); };
+$('#reg-prev').addEventListener('click', () => go(year, month - 1));
+$('#reg-next').addEventListener('click', () => go(year, month + 1));
+$('#reg-today').addEventListener('click', () => go(t0.getFullYear(), t0.getMonth()));
+document.querySelectorAll('.cal-view-btn[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; render(); }));
 
 $('#reg-filters').addEventListener('click', e => { const b = e.target.closest('.cal-filter-btn'); if (b) { filter = b.dataset.filter; render(); } });
 $('#reg-search').addEventListener('input', e => { query = norm(e.target.value.trim()); render(); });
-$('#reg-year').addEventListener('change', e => { year = +e.target.value; render(); });
+$('#reg-year').addEventListener('change', e => go(+e.target.value, month));
 $('#reg-ics').addEventListener('click', () => {
   const l = visible();
   if (!l.length) return alert('Aucune compétition à exporter.');
