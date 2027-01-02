@@ -1821,6 +1821,9 @@ async function viewDashboard() {
   const w7 = sum(rng(7, 0)), w7b = sum(rng(7, 7)), todayN = byDay[iso(now)]?.t || 0, total = sum(cur);
   const long = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), best = cur.reduce((m, x) => x.t > m.t ? x : m, cur[0]);
 
+  /* Compteur depuis le début : somme de tous les jours enregistrés */
+  const jours = Object.keys(byDay).filter(d => byDay[d].t).sort(), depuis = sum(jours.map(d => byDay[d]));
+
   /* À traiter */
   const todo = buildTodo({ events, clubs, messages, actus });
   if (vues && Object.keys(byDay).length && rng(3, 0).every(x => !x.t)) todo.push({ lvl: 'mid', k: 0, txt: 'Aucune visite enregistrée depuis 3 jours : vérifier que le comptage fonctionne', go: 'dashboard' });
@@ -1832,7 +1835,7 @@ async function viewDashboard() {
   const nextEv = (events || []).filter(e => e.date >= today).sort(SCHEMA.events.sort)[0];
   const pushN = push ? push.length : null, push30 = push ? push.filter(x => x.creeLe > now - 30 * DAY).length : 0;
   const unread = messages ? messages.filter(m => !m.lu).length : null;
-  const tiles = `<div class="st-tiles">${tile('Vues sur 7 jours', vues ? w7 : '—', vues ? trend(w7, w7b) : 'Statistiques inaccessibles')}${tile('Aujourd\'hui', vues ? todayN : '—', plural(todayN, 'page vue', 'pages vues'))}${tile(`Moyenne sur ${n} jours`, vues ? (total / n).toFixed(1).replace('.', ',') : '—', vues && total ? `Meilleur jour : ${esc(long(best.d))} (${best.t})` : 'Aucune visite sur la période')}${tile('Appareils abonnés', pushN ?? '—', pushN === null ? 'Inaccessible' : (push30 ? `+${push30} sur 30 jours` : 'Aucun nouvel abonné sur 30 jours'))}${tile('Messages non lus', unread ?? '—', unread ? 'À lire dans « Messages »' : 'Boîte à jour')}${tile('Prochaine compétition', nextEv ? esc((nextEv.date || '').split('-').reverse().slice(0, 2).join('/')) : '—', nextEv ? esc(nextEv.titre || '') : 'Aucune à venir', 'txt')}</div>`;
+  const tiles = `<div class="st-tiles">${tile('Vues depuis le début', vues ? depuis.toLocaleString('fr-FR') : '—', !vues ? 'Statistiques inaccessibles' : jours.length ? `Depuis le ${jours[0].split('-').reverse().join('/')}` : 'Aucune visite enregistrée')}${tile('Vues sur 7 jours', vues ? w7 : '—', vues ? trend(w7, w7b) : 'Statistiques inaccessibles')}${tile('Aujourd\'hui', vues ? todayN : '—', plural(todayN, 'page vue', 'pages vues'))}${tile(`Moyenne sur ${n} jours`, vues ? (total / n).toFixed(1).replace('.', ',') : '—', vues && total ? `Meilleur jour : ${esc(long(best.d))} (${best.t})` : 'Aucune visite sur la période')}${tile('Appareils abonnés', pushN ?? '—', pushN === null ? 'Inaccessible' : (push30 ? `+${push30} sur 30 jours` : 'Aucun nouvel abonné sur 30 jours'))}${tile('Messages non lus', unread ?? '—', unread ? 'À lire dans « Messages »' : 'Boîte à jour')}${tile('Prochaine compétition', nextEv ? esc((nextEv.date || '').split('-').reverse().slice(0, 2).join('/')) : '—', nextEv ? esc(nextEv.titre || '') : 'Aucune à venir', 'txt')}</div>`;
 
   /* Audience : courbe, jours, pages */
   const mx = Math.max(...cur.map(x => x.t), 1), step = Math.ceil(n / 6), short = d => d.slice(8) + '/' + d.slice(5, 7);
